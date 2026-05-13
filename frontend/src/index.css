@@ -1,0 +1,173 @@
+:root {
+  --primary: #1e3a8a;
+  --primary-dark: #1e2a6a;
+  --accent: #f59e0b;
+  --bg: #f4f6fb;
+  --surface: #ffffff;
+  --text: #1f2937;
+  --text-muted: #6b7280;
+  --border: #e5e7eb;
+  --success: #16a34a;
+  --danger: #dc2626;
+  --warning: #f59e0b;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+button {
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: var(--primary);
+  color: white;
+  transition: opacity .15s;
+}
+button:hover { opacity: .9; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+button.secondary { background: white; color: var(--primary); border-color: var(--primary); }
+button.danger { background: var(--danger); }
+button.success { background: var(--success); }
+button.warning { background: var(--warning); color: #111; }
+
+input, select, textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  font-size: 14px;
+  font-family: inherit;
+  background: white;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.1);
+}
+
+label { display: block; font-size: 13px; color: var(--text-muted); margin-bottom: 4px; }
+.form-group { margin-bottom: 14px; }
+
+.card {
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  border: 1px solid var(--border);
+}
+
+.app-shell { display: flex; flex-direction: column; min-height: 100vh; }
+.navbar {
+  background: var(--primary);
+  color: white;
+  padding: 12px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.navbar a { color: white; margin-right: 16px; }
+.navbar .brand { font-weight: bold; font-size: 18px; margin-right: 24px; }
+
+.container { max-width: 1200px; margin: 24px auto; padding: 0 16px; width: 100%; }
+.center-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+
+.grid { display: grid; gap: 16px; }
+.grid-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.grid-3 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.grid-4 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.between { justify-content: space-between; }
+.muted { color: var(--text-muted); font-size: 13px; }
+
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 12px;
+  font-size: 12px; background: #e5e7eb; color: #111;
+}
+.badge.libre { background: #d1fae5; color: #065f46; }
+.badge.ocupada { background: #fecaca; color: #991b1b; }
+.badge.reservada { background: #fef3c7; color: #92400e; }
+.badge.en_limpieza { background: #dbeafe; color: #1e40af; }
+.badge.confirmada { background: #d1fae5; color: #065f46; }
+.badge.pendiente { background: #fef3c7; color: #92400e; }
+.badge.cancelada { background: #fecaca; color: #991b1b; }
+.badge.abierto { background: #fef3c7; color: #92400e; }
+.badge.en_cocina { background: #dbeafe; color: #1e40af; }
+.badge.servido { background: #e9d5ff; color: #6b21a8; }
+.badge.pagado { background: #d1fae5; color: #065f46; }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border); }
+th { background: #f9fafb; font-size: 13px; font-weight: 600; }
+
+.alert {
+  padding: 12px 14px; border-radius: 6px; margin-bottom: 12px;
+  background: #fee2e2; color: #991b1b; border: 1px solid #fecaca;
+}
+.alert.success { background: #d1fae5; color: #065f46; border-color: #a7f3d0; }
+.alert.info { background: #dbeafe; color: #1e40af; border-color: #bfdbfe; }
+
+.plato-card {
+  display: flex; flex-direction: column; gap: 6px; padding: 14px;
+  background: var(--surface); border-radius: 10px; border: 1px solid var(--border);
+}
+.plato-card .precio { font-weight: bold; color: var(--primary); font-size: 18px; }
+.plato-card img { width: 100%; height: 140px; object-fit: cover; border-radius: 6px; }
+
+.stat {
+  background: var(--surface); padding: 16px; border-radius: 10px; border: 1px solid var(--border);
+}
+.stat .num { font-size: 28px; font-weight: bold; color: var(--primary); }
+.stat .label { color: var(--text-muted); font-size: 13px; }
+
+.kbd { background: #f3f4f6; padding: 1px 6px; border-radius: 4px; font-family: monospace; font-size: 12px; }
+
+/* --- Página pública (sin login) --- */
+.public-page { display: flex; flex-direction: column; min-height: 100vh; }
+.public-header {
+  background: var(--primary);
+  color: white;
+  padding: 16px 0;
+}
+.public-header-inner {
+  max-width: 1200px; margin: 0 auto; padding: 0 20px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.public-brand { margin: 0; font-size: 22px; line-height: 1; }
+.public-header .muted { color: #cbd5e1; font-size: 13px; }
+.public-header .btn-link {
+  color: white; padding: 8px 14px;
+  border: 1px solid rgba(255,255,255,0.4); border-radius: 6px;
+  text-decoration: none; font-size: 14px;
+}
+.public-header .btn-link:hover { background: rgba(255,255,255,0.1); text-decoration: none; }
+.public-hero {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+  color: white; padding: 40px 20px; text-align: center;
+}
+.public-hero h2 { margin: 0 0 8px; font-size: 32px; }
+.public-hero .muted { color: #dbeafe; }
+.public-section { margin: 28px 0; }
+.public-section h3 {
+  font-size: 20px; margin-bottom: 14px;
+  border-bottom: 2px solid var(--primary); padding-bottom: 6px; display: inline-block;
+}
+.plato-imagen-vacia {
+  background: linear-gradient(135deg, #e5e7eb, #f3f4f6);
+  height: 140px; border-radius: 6px;
+}
+.public-footer {
+  margin-top: auto; padding: 20px; text-align: center;
+  border-top: 1px solid var(--border); background: white;
+}
