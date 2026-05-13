@@ -2,7 +2,7 @@ services:
   # Backend - Node/Express
   - type: web
     name: sgpr-backend
-    env: node
+    runtime: node
     region: oregon
     rootDir: backend
     plan: free
@@ -12,8 +12,6 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: 4000
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
@@ -30,7 +28,7 @@ services:
   # Frontend - React (Vite) servido como sitio estatico
   - type: web
     name: sgpr-frontend
-    env: static
+    runtime: static
     rootDir: frontend
     plan: free
     buildCommand: npm install && npm run build
