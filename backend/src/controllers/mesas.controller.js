@@ -1,4 +1,11 @@
+const { z } = require('zod');
 const supabase = require('../config/supabase');
+
+const mesaSchema = z.object({
+  numero: z.number().int().positive(),
+  capacidad: z.number().int().positive().default(2),
+  ubicacion: z.string().optional().nullable(),
+});
 
 async function listar(_req, res, next) {
   try {
@@ -22,12 +29,18 @@ async function cambiarEstado(req, res, next) {
 
 async function crear(req, res, next) {
   try {
-    const { numero, capacidad, ubicacion } = req.body;
+    const datos = mesaSchema.parse(req.body);
     const { data, error } = await supabase
-      .from('mesas').insert({ numero, capacidad, ubicacion }).select().single();
-    if (error) throw error;
+      .from('mesas').insert(datos).select().single();
+    if (error) {
+      if (error.code === '23505') return res.status(409).json({ error: 'Ya existe una mesa con ese numero' });
+      throw error;
+    }
     res.status(201).json(data);
-  } catch (e) { next(e); }
+  } catch (e) {
+    if (e.issues) return res.status(400).json({ error: 'Datos invalidos', detalle: e.issues });
+    next(e);
+  }
 }
 
 module.exports = { listar, cambiarEstado, crear };
