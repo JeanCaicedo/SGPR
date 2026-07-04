@@ -1,4 +1,13 @@
+const { z } = require('zod');
 const supabase = require('../config/supabase');
+
+const insumoSchema = z.object({
+  nombre: z.string().min(2),
+  unidad: z.string().min(1).default('und'),
+  stock: z.number().nonnegative().default(0),
+  stock_minimo: z.number().nonnegative().default(0),
+  proveedor_id: z.number().int().optional().nullable(),
+});
 
 async function listar(_req, res, next) {
   try {
@@ -13,22 +22,29 @@ async function listar(_req, res, next) {
 
 async function crear(req, res, next) {
   try {
-    const { nombre, unidad, stock, stock_minimo, proveedor_id } = req.body;
+    const datos = insumoSchema.parse(req.body);
     const { data, error } = await supabase.from('inventario')
-      .insert({ nombre, unidad, stock, stock_minimo, proveedor_id }).select().single();
+      .insert(datos).select().single();
     if (error) throw error;
     res.status(201).json(data);
-  } catch (e) { next(e); }
+  } catch (e) {
+    if (e.issues) return res.status(400).json({ error: 'Datos invalidos', detalle: e.issues });
+    next(e);
+  }
 }
 
 async function actualizar(req, res, next) {
   try {
+    const datos = insumoSchema.partial().parse(req.body);
     const { data, error } = await supabase.from('inventario')
-      .update({ ...req.body, actualizado_en: new Date().toISOString() })
+      .update({ ...datos, actualizado_en: new Date().toISOString() })
       .eq('id', req.params.id).select().single();
     if (error) throw error;
     res.json(data);
-  } catch (e) { next(e); }
+  } catch (e) {
+    if (e.issues) return res.status(400).json({ error: 'Datos invalidos', detalle: e.issues });
+    next(e);
+  }
 }
 
 async function eliminar(req, res, next) {

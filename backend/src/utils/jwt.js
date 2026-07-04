@@ -1,6 +1,9 @@
 const jwt = require('jsonwebtoken');
 
-const SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
+const SECRET = process.env.JWT_SECRET;
+if (!SECRET) {
+  throw new Error('JWT_SECRET no esta definido. Copia backend/.env.example a backend/.env y configuralo.');
+}
 const EXPIRES_IN = process.env.JWT_EXPIRES_IN || '8h';
 
 function sign(payload) {

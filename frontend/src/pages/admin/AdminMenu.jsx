@@ -5,6 +5,7 @@ export default function AdminMenu() {
   const [platos, setPlatos] = useState([]);
   const [categorias, setCategorias] = useState([]);
   const [nuevo, setNuevo] = useState({ nombre: '', precio: '', categoria_id: '', descripcion: '', imagen_url: '' });
+  const [nuevaCategoria, setNuevaCategoria] = useState('');
   const [err, setErr] = useState('');
 
   async function cargar() {
@@ -28,6 +29,16 @@ export default function AdminMenu() {
     } catch (e) { setErr(e.response?.data?.error || 'Error'); }
   }
 
+  async function crearCategoria() {
+    setErr('');
+    if (!nuevaCategoria.trim()) return;
+    try {
+      await api.post('/menu/categorias', { nombre: nuevaCategoria.trim() });
+      setNuevaCategoria('');
+      cargar();
+    } catch (e) { setErr(e.response?.data?.error || 'Error'); }
+  }
+
   async function toggle(id, disponible) {
     await api.put(`/menu/platos/${id}`, { disponible: !disponible });
     cargar();
@@ -42,6 +53,19 @@ export default function AdminMenu() {
     <div>
       <h2>Gestión de menú</h2>
       {err && <div className="alert">{err}</div>}
+
+      <div className="card" style={{ marginBottom: 20 }}>
+        <h3 style={{ marginTop: 0 }}>Nueva categoría</h3>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <input
+            placeholder="Ej: Sopas"
+            value={nuevaCategoria}
+            onChange={e => setNuevaCategoria(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && crearCategoria()}
+          />
+          <button onClick={crearCategoria}>Crear categoría</button>
+        </div>
+      </div>
 
       <div className="card" style={{ marginBottom: 20 }}>
         <h3 style={{ marginTop: 0 }}>Nuevo plato</h3>
