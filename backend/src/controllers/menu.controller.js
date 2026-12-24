@@ -1,6 +1,7 @@
 const { z } = require('zod');
 const supabase = require('../config/supabase');
 const { audit } = require('../middleware/audit');
+const { MAX_PRECIO, idSchema } = require('../utils/limites');
 
 async function listarCategorias(_req, res, next) {
   try {
@@ -29,8 +30,8 @@ async function listarPlatos(req, res, next) {
 const platoSchema = z.object({
   nombre: z.string().min(2),
   descripcion: z.string().optional(),
-  precio: z.number().nonnegative(),
-  categoria_id: z.number().int().optional(),
+  precio: z.number().nonnegative().max(MAX_PRECIO),
+  categoria_id: idSchema.optional(),
   imagen_url: z.string().url().optional(),
   disponible: z.boolean().optional(),
 });

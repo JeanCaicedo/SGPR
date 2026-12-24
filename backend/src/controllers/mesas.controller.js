@@ -1,9 +1,10 @@
 const { z } = require('zod');
 const supabase = require('../config/supabase');
+const { MAX_PERSONAS } = require('../utils/limites');
 
 const mesaSchema = z.object({
-  numero: z.number().int().positive(),
-  capacidad: z.number().int().positive().default(2),
+  numero: z.number().int().positive().max(9999),
+  capacidad: z.number().int().positive().max(MAX_PERSONAS).default(2),
   ubicacion: z.string().optional().nullable(),
 });
 

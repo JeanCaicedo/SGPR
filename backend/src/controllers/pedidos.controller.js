@@ -2,18 +2,19 @@ const { z } = require('zod');
 const supabase = require('../config/supabase');
 const { audit } = require('../middleware/audit');
 const { errorSql } = require('../utils/errorSql');
+const { MAX_PRECIO, idSchema } = require('../utils/limites');
 
 const IVA = Number(process.env.IVA_PORCENTAJE || 0.08);
 
 const crearSchema = z.object({
-  mesa_id: z.number().int().optional().nullable(),
+  mesa_id: idSchema.optional().nullable(),
   cliente_id: z.string().uuid().optional().nullable(),
-  propina: z.number().nonnegative().optional().default(0),
+  propina: z.number().nonnegative().max(MAX_PRECIO).optional().default(0),
   items: z.array(z.object({
-    plato_id: z.number().int(),
-    cantidad: z.number().int().positive(),
+    plato_id: idSchema,
+    cantidad: z.number().int().positive().max(1000),
     notas: z.string().optional(),
-  })).min(1),
+  })).min(1).max(100),
 });
 
 async function crearPedido(req, res, next) {

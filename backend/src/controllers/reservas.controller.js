@@ -1,6 +1,7 @@
 const { z } = require('zod');
 const supabase = require('../config/supabase');
 const { DESFASE } = require('../utils/fecha');
+const { MAX_PERSONAS, idSchema } = require('../utils/limites');
 
 // Cada reserva ocupa la mesa 2 horas. Es el mismo valor que usa la
 // restriccion reservas_sin_cruce de database/schema.sql.
@@ -18,9 +19,9 @@ const franja = {
 const franjaSchema = z.object(franja);
 const reservaSchema = z.object({
   ...franja,
-  mesa_id: z.number().int(),
+  mesa_id: idSchema,
   cliente_id: z.string().uuid().optional().nullable(),
-  personas: z.number().int().positive(),
+  personas: z.number().int().positive().max(MAX_PERSONAS),
   notas: z.string().optional(),
 });
 
