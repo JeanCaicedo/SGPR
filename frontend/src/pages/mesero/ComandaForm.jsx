@@ -36,7 +36,7 @@ export default function ComandaForm() {
         items: items.map(i => ({ plato_id: i.plato_id, cantidad: i.cantidad, notas: i.notas })),
       });
       await api.patch(`/pedidos/${data.id}/estado`, { estado: 'en_cocina' });
-      setMsg(`Comanda #${data.id.slice(0, 8)} enviada a cocina. Total: $${data.total}`);
+      setMsg(`Comanda #${data.id} enviada a cocina. Total: $${data.total}`);
       setItems([]); setMesaId('');
     } catch (e) {
       setErr(e.response?.data?.error || 'Error');

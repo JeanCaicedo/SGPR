@@ -12,7 +12,7 @@ export default function MisPedidos() {
       {pedidos.map(p => (
         <div key={p.id} className="card" style={{ marginBottom: 12 }}>
           <div className="row between">
-            <strong>#{p.id.slice(0, 8)}</strong>
+            <strong>#{p.id}</strong>
             <span className={`badge ${p.estado}`}>{p.estado}</span>
           </div>
           <p className="muted">{new Date(p.creado_en).toLocaleString()}</p>
