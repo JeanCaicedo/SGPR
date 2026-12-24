@@ -24,6 +24,13 @@ services:
         value: https://sgpr-frontend.onrender.com
       - key: IVA_PORCENTAJE
         value: "0.08"
+      # Proxies que hay delante de la API: de aqui sale la IP para el limite de
+      # intentos de ingreso. Para comprobarlo tras desplegar, inicia sesion y
+      # mira la columna ip de la tabla auditoria: debe ser tu IP publica. Si sale
+      # la de un proxy, todos comparten el limite: sube el numero de a uno. No lo
+      # subas de mas, o cualquiera podra inventarse la IP con X-Forwarded-For.
+      - key: TRUST_PROXY
+        value: "1"
 
   # Frontend - React (Vite) servido como sitio estatico
   - type: web
