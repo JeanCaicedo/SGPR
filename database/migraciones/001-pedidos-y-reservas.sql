@@ -243,6 +243,9 @@ begin
   where id = p_pedido_id
   returning * into v_pedido;
 
+  -- Si otro pedido de la mesa se cierra a la vez, espera a que termine
+  perform 1 from mesas where id = v_pedido.mesa_id for update;
+
   update mesas
   set estado = case when v_servido then 'en_limpieza' else 'libre' end
   where id = v_pedido.mesa_id
@@ -258,6 +261,7 @@ end;
 $$;
 
 -- Crea la factura, marca el pedido como pagado y pasa la mesa a limpieza
+-- si no le quedan otros pedidos activos
 create or replace function public.facturar_pedido(
   p_pedido_id   integer,
   p_metodo_pago text,
@@ -290,7 +294,17 @@ begin
   set estado = 'pagado', metodo_pago = p_metodo_pago, actualizado_en = now()
   where id = p_pedido_id;
 
-  update mesas set estado = 'en_limpieza' where id = v_pedido.mesa_id;
+  -- Si otro pedido de la mesa se cierra a la vez, espera a que termine
+  perform 1 from mesas where id = v_pedido.mesa_id for update;
+
+  update mesas
+  set estado = 'en_limpieza'
+  where id = v_pedido.mesa_id
+    and not exists (
+      select 1 from pedidos o
+      where o.mesa_id = v_pedido.mesa_id
+        and o.estado in ('abierto', 'en_cocina', 'servido')
+    );
 
   return to_jsonb(v_factura);
 end;
