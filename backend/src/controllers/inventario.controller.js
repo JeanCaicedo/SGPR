@@ -1,13 +1,14 @@
 const { z } = require('zod');
 const supabase = require('../config/supabase');
 const { audit } = require('../middleware/audit');
+const { MAX_STOCK, idSchema } = require('../utils/limites');
 
 const insumoSchema = z.object({
   nombre: z.string().min(2),
   unidad: z.string().min(1).default('und'),
-  stock: z.number().nonnegative().default(0),
-  stock_minimo: z.number().nonnegative().default(0),
-  proveedor_id: z.number().int().optional().nullable(),
+  stock: z.number().nonnegative().max(MAX_STOCK).default(0),
+  stock_minimo: z.number().nonnegative().max(MAX_STOCK).default(0),
+  proveedor_id: idSchema.optional().nullable(),
 });
 
 async function listar(_req, res, next) {

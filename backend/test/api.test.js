@@ -95,6 +95,41 @@ test('sin stock responde 409 y no descuenta nada', async () => {
   assert.equal((await api('ana', 'POST', '/pedidos', { items: [{ plato_id: 99, cantidad: 1 }] })).status, 400);
 });
 
+test('un numero enorme responde 400 y no cambia nada', async () => {
+  const ENORME = 3000000000;
+  const pedidos = [
+    { items: [{ plato_id: 1, cantidad: ENORME }] },
+    { items: [{ plato_id: ENORME, cantidad: 1 }] },
+    { items: [{ plato_id: -ENORME, cantidad: 1 }] },
+    { items: AGUA, mesa_id: ENORME },
+    { items: AGUA, propina: 1e300 },
+    { items: Array(101).fill(AGUA[0]) },
+  ];
+  for (const cuerpo of pedidos) {
+    const r = await api('mesero', 'POST', '/pedidos', cuerpo);
+    assert.equal(r.status, 400, JSON.stringify(cuerpo).slice(0, 80));
+    assert.equal(r.json.error, 'Datos invalidos');
+  }
+  const reserva = { mesa_id: 1, fecha: '2099-01-10', hora: '19:00', personas: 2 };
+  for (const [ruta, cuerpo] of [
+    ['/reservas', { ...reserva, mesa_id: ENORME }],
+    ['/reservas', { ...reserva, personas: ENORME }],
+    ['/mesas', { numero: ENORME }],
+    ['/mesas', { numero: 9, capacidad: ENORME }],
+    ['/menu/platos', { nombre: 'Sopa', precio: 1e12 }],
+    ['/menu/platos', { nombre: 'Sopa', precio: 1, categoria_id: ENORME }],
+    ['/inventario', { nombre: 'Sal', stock: 1e12 }],
+    ['/inventario', { nombre: 'Sal', stock_minimo: 1e12 }],
+    ['/inventario', { nombre: 'Sal', proveedor_id: ENORME }],
+  ]) {
+    assert.equal((await api('admin', 'POST', ruta, cuerpo)).status, 400, `${ruta} ${JSON.stringify(cuerpo)}`);
+  }
+
+  assert.deepEqual(await stock(), [10, 10]);
+  assert.equal((await api('mesero', 'GET', '/pedidos')).json.length, 0);
+  assert.equal((await api(null, 'GET', '/mesas')).json[0].estado, 'libre');
+});
+
 test('comanda, cocina, servido y factura', async () => {
   const { json: p } = await api('mesero', 'POST', '/pedidos', { items: AGUA, mesa_id: 1 });
   const estado = e => api('mesero', 'PATCH', `/pedidos/${p.id}/estado`, { estado: e });
