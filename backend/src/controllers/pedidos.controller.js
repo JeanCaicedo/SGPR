@@ -1,6 +1,7 @@
 const { z } = require('zod');
 const supabase = require('../config/supabase');
 const { audit } = require('../middleware/audit');
+const { errorSql } = require('../utils/errorSql');
 
 const IVA = Number(process.env.IVA_PORCENTAJE || 0.08);
 
@@ -15,90 +16,24 @@ const crearSchema = z.object({
   })).min(1),
 });
 
-async function validarYDescontarInventario(items) {
-  // Para cada plato, descontar insumos segun receta
-  for (const it of items) {
-    const { data: receta, error: rErr } = await supabase
-      .from('plato_insumos')
-      .select('inventario_id, cantidad')
-      .eq('plato_id', it.plato_id);
-    if (rErr) throw rErr;
-    for (const r of receta || []) {
-      const necesario = Number(r.cantidad) * it.cantidad;
-      const { data: inv, error: iErr } = await supabase
-        .from('inventario').select('id, stock').eq('id', r.inventario_id).single();
-      if (iErr) throw iErr;
-      if (Number(inv.stock) < necesario) {
-        const err = new Error(`Stock insuficiente para insumo ${inv.id}`);
-        err.status = 409;
-        throw err;
-      }
-      const { error: uErr } = await supabase
-        .from('inventario')
-        .update({ stock: Number(inv.stock) - necesario, actualizado_en: new Date().toISOString() })
-        .eq('id', inv.id);
-      if (uErr) throw uErr;
-    }
-  }
-}
-
 async function crearPedido(req, res, next) {
   try {
     const datos = crearSchema.parse(req.body);
+    // Un cliente solo pide a su nombre y sin mesa: la mesa la asigna el personal
+    const esCliente = req.user.rol === 'cliente';
 
-    // Cargar precios actuales
-    const ids = datos.items.map(i => i.plato_id);
-    const { data: platos, error: pErr } = await supabase
-      .from('platos').select('id, precio, disponible').in('id', ids);
-    if (pErr) throw pErr;
-    const precioMap = Object.fromEntries(platos.map(p => [p.id, p]));
+    const { data: pedido, error } = await supabase.rpc('crear_pedido', {
+      p_cliente_id: esCliente ? req.user.sub : (datos.cliente_id || null),
+      p_mesero_id: req.user.rol === 'mesero' ? req.user.sub : null,
+      p_mesa_id: esCliente ? null : (datos.mesa_id || null),
+      p_propina: datos.propina,
+      p_iva: IVA,
+      p_items: datos.items,
+    });
+    if (error) throw errorSql(error);
 
-    for (const it of datos.items) {
-      if (!precioMap[it.plato_id] || !precioMap[it.plato_id].disponible) {
-        return res.status(400).json({ error: `Plato ${it.plato_id} no disponible` });
-      }
-    }
-
-    await validarYDescontarInventario(datos.items);
-
-    const subtotal = datos.items.reduce(
-      (s, it) => s + Number(precioMap[it.plato_id].precio) * it.cantidad, 0
-    );
-    const impuesto = +(subtotal * IVA).toFixed(2);
-    const propina = +(datos.propina || 0).toFixed(2);
-    const total = +(subtotal + impuesto + propina).toFixed(2);
-
-    const esMesero = req.user.rol === 'mesero';
-    const clienteId = datos.cliente_id || (req.user.rol === 'cliente' ? req.user.sub : null);
-
-    const { data: pedido, error: insErr } = await supabase
-      .from('pedidos')
-      .insert({
-        cliente_id: clienteId,
-        mesero_id: esMesero ? req.user.sub : null,
-        mesa_id: datos.mesa_id || null,
-        subtotal, impuesto, propina, total,
-        estado: 'abierto',
-      })
-      .select().single();
-    if (insErr) throw insErr;
-
-    const itemsRows = datos.items.map(it => ({
-      pedido_id: pedido.id,
-      plato_id: it.plato_id,
-      cantidad: it.cantidad,
-      precio_unit: precioMap[it.plato_id].precio,
-      notas: it.notas || null,
-    }));
-    const { error: itErr } = await supabase.from('pedido_items').insert(itemsRows);
-    if (itErr) throw itErr;
-
-    if (datos.mesa_id) {
-      await supabase.from('mesas').update({ estado: 'ocupada' }).eq('id', datos.mesa_id);
-    }
-
-    await audit(req, 'crear_pedido', 'pedidos', { id: pedido.id, total });
-    res.status(201).json({ ...pedido, items: itemsRows });
+    await audit(req, 'crear_pedido', 'pedidos', { id: pedido.id, total: pedido.total });
+    res.status(201).json(pedido);
   } catch (e) {
     if (e.issues) return res.status(400).json({ error: 'Datos invalidos', detalle: e.issues });
     next(e);
@@ -123,29 +58,60 @@ async function listarPedidos(req, res, next) {
 
 async function obtenerPedido(req, res, next) {
   try {
-    const { data, error } = await supabase
+    let q = supabase
       .from('pedidos')
       .select('*, pedido_items(*, platos(nombre, precio)), mesas(numero)')
-      .eq('id', req.params.id).single();
+      .eq('id', req.params.id);
+    if (req.user.rol === 'cliente') q = q.eq('cliente_id', req.user.sub);
+    const { data, error } = await q.maybeSingle();
     if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Pedido no encontrado' });
     res.json(data);
   } catch (e) { next(e); }
 }
 
+// Estado que debe tener el pedido para pasar a cada estado nuevo.
+// "cancelado" va aparte porque devuelve inventario, y "pagado" solo lo pone facturar().
+const ESTADO_PREVIO = { en_cocina: 'abierto', servido: 'en_cocina' };
+
+async function cancelarPedido(id) {
+  const { data, error } = await supabase.rpc('cancelar_pedido', { p_pedido_id: Number(id) });
+  if (error) throw errorSql(error);
+  return data;
+}
+
+async function avanzarPedido(id, nuevo) {
+  // El filtro por estado previo evita que dos peticiones a la vez se pisen
+  const { data, error } = await supabase
+    .from('pedidos').update({ estado: nuevo, actualizado_en: new Date().toISOString() })
+    .eq('id', id).eq('estado', ESTADO_PREVIO[nuevo]).select().maybeSingle();
+  if (error) throw error;
+  if (data) return data;
+
+  const { data: actual, error: aErr } = await supabase
+    .from('pedidos').select('estado').eq('id', id).maybeSingle();
+  if (aErr) throw aErr;
+  const err = new Error(actual
+    ? `Un pedido ${actual.estado} no puede pasar a ${nuevo}`
+    : 'Pedido no encontrado');
+  err.status = actual ? 409 : 404;
+  throw err;
+}
+
 async function cambiarEstado(req, res, next) {
   try {
-    const estados = ['abierto','en_cocina','servido','pagado','cancelado'];
     const nuevo = String(req.body?.estado);
-    if (!estados.includes(nuevo)) return res.status(400).json({ error: 'Estado invalido' });
-
-    const { data, error } = await supabase
-      .from('pedidos').update({ estado: nuevo, actualizado_en: new Date().toISOString() })
-      .eq('id', req.params.id).select().single();
-    if (error) throw error;
-
-    if (nuevo === 'pagado' && data.mesa_id) {
-      await supabase.from('mesas').update({ estado: 'en_limpieza' }).eq('id', data.mesa_id);
+    if (nuevo === 'pagado') {
+      return res.status(400).json({ error: 'Para marcar un pedido como pagado hay que facturarlo' });
     }
+    if (nuevo !== 'cancelado' && !Object.hasOwn(ESTADO_PREVIO, nuevo)) {
+      return res.status(400).json({ error: 'Estado invalido' });
+    }
+
+    const data = nuevo === 'cancelado'
+      ? await cancelarPedido(req.params.id)
+      : await avanzarPedido(req.params.id, nuevo);
+
     await audit(req, 'cambiar_estado_pedido', 'pedidos', { id: data.id, estado: nuevo });
     res.json(data);
   } catch (e) { next(e); }
@@ -153,29 +119,14 @@ async function cambiarEstado(req, res, next) {
 
 async function facturar(req, res, next) {
   try {
-    const id = req.params.id;
-    const { data: pedido, error } = await supabase
-      .from('pedidos').select('*').eq('id', id).single();
-    if (error) throw error;
-    if (pedido.estado === 'pagado') {
-      return res.status(409).json({ error: 'El pedido ya fue facturado' });
-    }
+    const { data: factura, error } = await supabase.rpc('facturar_pedido', {
+      p_pedido_id: Number(req.params.id),
+      p_metodo_pago: req.body?.metodo_pago || 'efectivo',
+      p_nit: req.body?.nit || null,
+    });
+    if (error) throw errorSql(error);
 
-    const numero = `F-${Date.now()}`;
-    const { data: factura, error: fErr } = await supabase
-      .from('facturas').insert({
-        pedido_id: id, numero, total: pedido.total, nit_cliente: req.body?.nit || null,
-      }).select().single();
-    if (fErr) throw fErr;
-
-    await supabase.from('pedidos')
-      .update({ estado: 'pagado', metodo_pago: req.body?.metodo_pago || 'efectivo' })
-      .eq('id', id);
-    if (pedido.mesa_id) {
-      await supabase.from('mesas').update({ estado: 'en_limpieza' }).eq('id', pedido.mesa_id);
-    }
-
-    await audit(req, 'facturar_pedido', 'facturas', { numero, total: pedido.total });
+    await audit(req, 'facturar_pedido', 'facturas', { numero: factura.numero, total: factura.total });
     res.status(201).json(factura);
   } catch (e) { next(e); }
 }
