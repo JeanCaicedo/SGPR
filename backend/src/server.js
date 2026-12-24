@@ -9,12 +9,24 @@ const routes = require('./routes');
 
 const app = express();
 
+// Proxies que hay delante de la API. Sin esto req.ip es la del proxy de Render
+// y todos los usuarios comparten el mismo limite de intentos.
+app.set('trust proxy', Number(process.env.TRUST_PROXY || 1));
+
 app.use(helmet());
 app.use(cors({ origin: process.env.CORS_ORIGIN?.split(',') || '*', credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 app.use(morgan('dev'));
 
-app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, max: 50 }));
+const VENTANA_MS = 15 * 60 * 1000;
+app.use('/api/auth', rateLimit({ windowMs: VENTANA_MS, max: 50 }));
+// Los ingresos correctos no cuentan: solo se frena a quien prueba claves
+app.use('/api/auth/login', rateLimit({
+  windowMs: VENTANA_MS,
+  max: 10,
+  skipSuccessfulRequests: true,
+  message: { error: 'Demasiados intentos. Espera 15 minutos.' },
+}));
 app.use('/api', routes);
 
 app.get('/', (_req, res) => res.json({ ok: true, service: 'SGPR API', version: '1.0.0' }));
@@ -26,5 +38,9 @@ app.use((err, _req, res, _next) => {
   res.status(err.status || 500).json({ error: err.message || 'Error interno' });
 });
 
-const PORT = process.env.PORT || 4000;
-app.listen(PORT, () => console.log(`[SGPR] API escuchando en :${PORT}`));
+if (require.main === module) {
+  const PORT = process.env.PORT || 4000;
+  app.listen(PORT, () => console.log(`[SGPR] API escuchando en :${PORT}`));
+}
+
+module.exports = app;
