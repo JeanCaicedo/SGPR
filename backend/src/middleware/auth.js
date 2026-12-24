@@ -1,15 +1,26 @@
+const supabase = require('../config/supabase');
 const { verify } = require('../utils/jwt');
 
-function authRequired(req, res, next) {
+async function authRequired(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) return res.status(401).json({ error: 'Token requerido' });
+  let datos;
   try {
-    req.user = verify(token);
-    next();
+    datos = verify(token);
   } catch {
     return res.status(401).json({ error: 'Token invalido o expirado' });
   }
+  try {
+    // El token dura horas: se consulta la base para que desactivar a alguien
+    // o cambiarle el rol tenga efecto en su siguiente peticion
+    const { data: u, error } = await supabase
+      .from('usuarios').select('rol, activo').eq('id', datos.sub).maybeSingle();
+    if (error) throw error;
+    if (!u || !u.activo) return res.status(401).json({ error: 'Usuario inactivo' });
+    req.user = { ...datos, rol: u.rol };
+    next();
+  } catch (e) { next(e); }
 }
 
 function requireRole(...roles) {
