@@ -124,10 +124,30 @@ test('un numero enorme responde 400 y no cambia nada', async () => {
   ]) {
     assert.equal((await api('admin', 'POST', ruta, cuerpo)).status, 400, `${ruta} ${JSON.stringify(cuerpo)}`);
   }
+  assert.equal((await api(null, 'GET', `/menu/platos?categoria=${ENORME}`)).status, 400);
+
+  // Cada valor cabe, pero el total no
+  await db.query("insert into platos (nombre, precio) values ('Banquete', 9000000000)");
+  const total = await api('mesero', 'POST', '/pedidos', { items: [{ plato_id: 4, cantidad: 2 }], mesa_id: 1 });
+  assert.equal(total.status, 400);
+  assert.equal(total.json.error, 'Datos invalidos');
 
   assert.deepEqual(await stock(), [10, 10]);
   assert.equal((await api('mesero', 'GET', '/pedidos')).json.length, 0);
   assert.equal((await api(null, 'GET', '/mesas')).json[0].estado, 'libre');
+});
+
+test('un error de la base no llega con su mensaje interno', async () => {
+  await api('mesero', 'POST', '/pedidos', { items: AGUA });
+  // El plato tiene pedidos: la llave foranea impide borrarlo
+  const r = await api('admin', 'DELETE', '/menu/platos/3');
+  assert.equal(r.status, 500);
+  assert.deepEqual(r.json, { error: 'Error interno' });
+
+  assert.equal((await api('admin', 'POST', '/menu/categorias', { nombre: 'Sopas' })).status, 201);
+  const repetida = await api('admin', 'POST', '/menu/categorias', { nombre: 'Sopas' });
+  assert.equal(repetida.status, 409);
+  assert.equal(repetida.json.error, 'Ya existe una categoria con ese nombre');
 });
 
 test('comanda, cocina, servido y factura', async () => {

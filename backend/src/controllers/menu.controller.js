@@ -80,7 +80,10 @@ async function crearCategoria(req, res, next) {
     if (!nombre) return res.status(400).json({ error: 'Nombre requerido' });
     const { data, error } = await supabase
       .from('categorias').insert({ nombre }).select().single();
-    if (error) throw error;
+    if (error) {
+      if (error.code === '23505') return res.status(409).json({ error: 'Ya existe una categoria con ese nombre' });
+      throw error;
+    }
     await audit(req, 'crear_categoria', 'categorias', { id: data.id, nombre });
     res.status(201).json(data);
   } catch (e) { next(e); }
