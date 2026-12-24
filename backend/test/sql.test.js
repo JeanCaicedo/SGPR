@@ -55,12 +55,12 @@ test('no se puede pedir un plato inexistente o no disponible', async () => {
   await assert.rejects(pedir(db, [{ plato_id: 99, cantidad: 1 }]), { code: 'PT400' });
 });
 
-test('cancelar devuelve el stock una sola vez y suelta la mesa', async () => {
+test('cancelar devuelve el stock una sola vez y deja la mesa en limpieza', async () => {
   const db = await baseConDatos();
   const p = await pedir(db, [{ plato_id: 1, cantidad: 2 }], 1);
   await db.query('select cancelar_pedido($1)', [p.id]);
   assert.deepEqual(await stock(db), [10, 10]);
-  assert.equal(await mesa(db, 1), 'libre');
+  assert.equal(await mesa(db, 1), 'en_limpieza');
   await assert.rejects(db.query('select cancelar_pedido($1)', [p.id]), { code: 'PT409' });
   assert.deepEqual(await stock(db), [10, 10]);
   await assert.rejects(db.query('select cancelar_pedido(99)'), { code: 'PT404' });
@@ -120,6 +120,16 @@ async function comprobarMesaCompartida(db) {
 
 test('facturar no libera la mesa mientras tenga otro pedido activo', async () => {
   await comprobarMesaCompartida(await baseConDatos());
+});
+
+test('facturar un pedido y cancelar el otro deja la mesa en limpieza, no libre', async () => {
+  const db = await baseConDatos();
+  const a = await pedir(db, [{ plato_id: 3, cantidad: 1 }], 1);
+  const b = await pedir(db, [{ plato_id: 3, cantidad: 1 }], 1);
+  await db.query("update pedidos set estado = 'servido' where id = $1", [a.id]);
+  await db.query("select facturar_pedido($1, 'efectivo', null)", [a.id]);
+  await db.query('select cancelar_pedido($1)', [b.id]);
+  assert.equal(await mesa(db, 1), 'en_limpieza');
 });
 
 const VISTAS = ['v_alertas_stock', 'v_ventas_diarias', 'v_platos_mas_vendidos'];
