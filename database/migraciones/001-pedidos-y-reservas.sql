@@ -1,10 +1,12 @@
 -- ============================================================
--- Migracion 001: pedidos atomicos y reservas sin cruces
+-- Migracion 001: pedidos atomicos, reservas sin cruces y tablas cerradas
+-- a la clave publica de Supabase
 --
 -- Para bases creadas con una version anterior de schema.sql. Pegar el
 -- archivo completo en el SQL Editor de Supabase y ejecutarlo ANTES de
 -- desplegar el backend, que llama a estas funciones.
--- Se puede ejecutar mas de una vez. No borra datos.
+-- Se puede ejecutar mas de una vez. No borra datos. Si ya ejecutaste una
+-- version anterior de este archivo, vuelve a pegarlo completo.
 -- Una base nueva solo necesita schema.sql.
 -- ============================================================
 
@@ -332,6 +334,42 @@ begin
     if exists (select 1 from pg_roles where rolname = 'service_role') then
       execute format('grant execute on function %s to service_role', v_funcion);
     end if;
+  end loop;
+end $$;
+
+-- ------------------------------------------------------------
+-- Acceso con la clave publica de Supabase
+-- ------------------------------------------------------------
+-- RLS sin politicas: con la clave publica (anon o authenticated) no se puede
+-- leer ni escribir ninguna tabla. El backend usa la service_role key, que
+-- ignora RLS, y el frontend solo habla con el backend.
+alter table if exists public.usuarios       enable row level security;
+alter table if exists public.categorias     enable row level security;
+alter table if exists public.platos         enable row level security;
+alter table if exists public.mesas          enable row level security;
+alter table if exists public.pedidos        enable row level security;
+alter table if exists public.pedido_items   enable row level security;
+alter table if exists public.reservas       enable row level security;
+alter table if exists public.proveedores    enable row level security;
+alter table if exists public.inventario     enable row level security;
+alter table if exists public.plato_insumos  enable row level security;
+alter table if exists public.facturas       enable row level security;
+alter table if exists public.auditoria      enable row level security;
+
+-- Las vistas leen con los permisos de su dueño y se saltan RLS, asi que hay
+-- que quitarles el acceso aparte
+do $$
+declare
+  v_vista text;
+  v_rol   text;
+begin
+  foreach v_vista in array array['v_alertas_stock', 'v_ventas_diarias', 'v_platos_mas_vendidos'] loop
+    foreach v_rol in array array['anon', 'authenticated'] loop
+      if to_regclass('public.' || v_vista) is not null
+        and exists (select 1 from pg_roles where rolname = v_rol) then
+        execute format('revoke all on public.%I from %I', v_vista, v_rol);
+      end if;
+    end loop;
   end loop;
 end $$;
 

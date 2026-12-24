@@ -454,8 +454,37 @@ begin
 end $$;
 
 -- ------------------------------------------------------------
--- Nota sobre RLS (Supabase)
+-- Acceso con la clave publica de Supabase
 -- ------------------------------------------------------------
--- El backend usa la SERVICE_ROLE_KEY, que ignora RLS. Si expones
--- estas tablas a clientes de Supabase directamente, habilita RLS:
---   alter table <tabla> enable row level security;
+-- RLS sin politicas: con la clave publica (anon o authenticated) no se puede
+-- leer ni escribir ninguna tabla. El backend usa la service_role key, que
+-- ignora RLS, y el frontend solo habla con el backend.
+alter table public.usuarios       enable row level security;
+alter table public.categorias     enable row level security;
+alter table public.platos         enable row level security;
+alter table public.mesas          enable row level security;
+alter table public.pedidos        enable row level security;
+alter table public.pedido_items   enable row level security;
+alter table public.reservas       enable row level security;
+alter table public.proveedores    enable row level security;
+alter table public.inventario     enable row level security;
+alter table public.plato_insumos  enable row level security;
+alter table public.facturas       enable row level security;
+alter table public.auditoria      enable row level security;
+
+-- Las vistas leen con los permisos de su dueño y se saltan RLS, asi que hay
+-- que quitarles el acceso aparte
+do $$
+declare
+  v_vista text;
+  v_rol   text;
+begin
+  foreach v_vista in array array['v_alertas_stock', 'v_ventas_diarias', 'v_platos_mas_vendidos'] loop
+    foreach v_rol in array array['anon', 'authenticated'] loop
+      if to_regclass('public.' || v_vista) is not null
+        and exists (select 1 from pg_roles where rolname = v_rol) then
+        execute format('revoke all on public.%I from %I', v_vista, v_rol);
+      end if;
+    end loop;
+  end loop;
+end $$;

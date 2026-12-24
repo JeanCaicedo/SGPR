@@ -59,6 +59,8 @@ test.beforeEach(async () => {
       [nombre, `${nombre}@example.com`, password_hash, rol]);
     u[nombre] = { id: rows[0].id, token: sign({ sub: rows[0].id, rol, nombre }) };
   }
+  // El rol con el que entra el backend en Supabase
+  await db.exec('set role service_role');
 });
 
 const AGUA = [{ plato_id: 3, cantidad: 1 }];
