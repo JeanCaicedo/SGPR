@@ -122,6 +122,32 @@ test('facturar no libera la mesa mientras tenga otro pedido activo', async () =>
   await comprobarMesaCompartida(await baseConDatos());
 });
 
+const VISTAS = ['v_alertas_stock', 'v_ventas_diarias', 'v_platos_mas_vendidos'];
+const tablas = async db => (await db.query(
+  "select relname, relrowsecurity as rls from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'")).rows;
+
+// Con la clave publica de Supabase se entra como anon o authenticated
+async function comprobarSinAccesoPublico(db) {
+  const lista = await tablas(db);
+  assert.equal(lista.length, 12);
+  assert.deepEqual(lista.filter(t => !t.rls), []);
+  for (const rol of ['anon', 'authenticated']) {
+    await db.exec(`set role ${rol}`);
+    for (const { relname } of lista) assert.equal(await contar(db, relname), 0, `${rol} lee ${relname}`);
+    await assert.rejects(db.query('insert into mesas (numero) values (50)'), { code: '42501' });
+    for (const v of VISTAS) await assert.rejects(contar(db, v), { code: '42501' }, `${rol} lee ${v}`);
+    await db.exec('reset role');
+  }
+  await db.exec('set role service_role');
+  assert.equal(await contar(db, 'mesas'), 2);
+  for (const v of VISTAS) await contar(db, v);
+  await db.exec('reset role');
+}
+
+test('las tablas y las vistas no se leen con la clave publica', async () => {
+  await comprobarSinAccesoPublico(await baseConDatos());
+});
+
 async function comprobarPermisos(db) {
   for (const f of FUNCIONES) {
     const { rows: [p] } = await db.query(`select
@@ -141,9 +167,11 @@ test('la migracion actualiza una base anterior y se puede repetir', async () => 
   const db = await crearBase();
   await db.exec(ESQUEMA);
   await cargarDatos(db);
-  // Vuelve al esquema anterior: sin funciones, sin restriccion y con el dia en UTC
+  // Vuelve al esquema anterior: sin funciones, sin restriccion, sin RLS y con el dia en UTC
   await db.exec(`
     ${FUNCIONES.map(f => `drop function ${f};`).join('\n')}
+    ${(await tablas(db)).map(t => `alter table ${t.relname} disable row level security;`).join('\n')}
+    ${VISTAS.map(v => `grant all on ${v} to anon, authenticated;`).join('\n')}
     alter table reservas drop constraint reservas_sin_cruce;
     create or replace view v_ventas_diarias as
       select date(creado_en) as dia, count(*) as pedidos, sum(total) as ventas_totales
@@ -159,6 +187,7 @@ test('la migracion actualiza una base anterior y se puede repetir', async () => 
   await db.exec(MIGRACION);
 
   await comprobarPermisos(db);
+  await comprobarSinAccesoPublico(db);
   assert.equal((await pedir(db, [{ plato_id: 1, cantidad: 1 }])).total, 10800);
   const { rows } = await db.query('select dia::text from v_ventas_diarias');
   assert.deepEqual(rows, [{ dia: '2030-01-10' }]);

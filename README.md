@@ -35,7 +35,9 @@ SGPR/
 2. Abre el **SQL Editor** y ejecuta el contenido completo de [`database/schema.sql`](database/schema.sql).
 3. Copia la URL del proyecto y la **service role key** (Settings → API).
 
-> Si tu base se creó con una versión anterior de `schema.sql`, ejecuta en su lugar [`database/migraciones/001-pedidos-y-reservas.sql`](database/migraciones/001-pedidos-y-reservas.sql) **antes** de desplegar el backend. Se puede repetir y no borra datos.
+> Si tu base se creó con una versión anterior de `schema.sql`, ejecuta en su lugar [`database/migraciones/001-pedidos-y-reservas.sql`](database/migraciones/001-pedidos-y-reservas.sql) **antes** de desplegar el backend. Se puede repetir y no borra datos; si ya ejecutaste una versión anterior de ese archivo, vuelve a pegarlo completo.
+
+> Las tablas tienen RLS activo y sin políticas: solo se accede con la service role key, que usa únicamente el backend.
 
 ### 2. Backend
 
