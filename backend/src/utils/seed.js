@@ -18,7 +18,15 @@ async function upsertPorNombre(tabla, filas, campoUnico = 'nombre') {
   return resultados;
 }
 
+const MIN_PASSWORD = 12;
+
 async function main() {
+  // Sin valor por defecto: una clave escrita en el codigo queda publica en el repositorio
+  const password = process.env.ADMIN_PASSWORD || '';
+  if (password.length < MIN_PASSWORD) {
+    throw new Error(`Define ADMIN_PASSWORD en backend/.env (minimo ${MIN_PASSWORD} caracteres) antes de correr el seed.`);
+  }
+
   console.log('[seed] Verificando administrador por defecto...');
   const email = 'admin@sgpr.com';
   const { data: existente } = await supabase
@@ -26,7 +34,7 @@ async function main() {
   if (existente) {
     console.log('[seed] Administrador ya existe:', existente.id);
   } else {
-    const password_hash = await bcrypt.hash('admin123', 10);
+    const password_hash = await bcrypt.hash(password, 10);
     const { data, error } = await supabase.from('usuarios').insert({
       nombre: 'Administrador',
       email,
@@ -34,7 +42,7 @@ async function main() {
       rol: 'administrador',
     }).select().single();
     if (error) throw error;
-    console.log('[seed] Admin creado:', data.id, ' email:', email, ' pass: admin123');
+    console.log('[seed] Admin creado:', data.id, ' email:', email);
   }
 
   console.log('[seed] Insertando categorias...');
