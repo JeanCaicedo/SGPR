@@ -2,6 +2,14 @@
 
 Aplicación fullstack para administrar un restaurante: menú, pedidos, mesas, reservas, inventario con recetas, proveedores, empleados y reportes de ventas. Maneja tres roles con vistas propias: **cliente**, **mesero** y **administrador**.
 
+Proyecto académico en equipo.
+
+| Menú público | Pedidos activos |
+|---|---|
+| ![Menú público con los platos por categoría](docs/capturas/menu.png) | ![Pedidos en cocina con su mesa y total](docs/capturas/pedidos.png) |
+| **Panel de mesas** | **Dashboard** |
+| ![Estado de cada mesa del salón](docs/capturas/mesas.png) | ![Ventas del día, platos más vendidos y ventas por día](docs/capturas/dashboard.png) |
+
 ## Stack
 
 | Capa | Tecnología |
@@ -16,7 +24,7 @@ Aplicación fullstack para administrar un restaurante: menú, pedidos, mesas, re
 SGPR/
 ├── backend/    # API REST (Express + Supabase)
 ├── frontend/   # SPA (React + Vite)
-└── database/   # schema.sql (tablas, índices y vistas)
+└── database/   # schema.sql (tablas, índices, vistas y funciones) y migraciones/
 ```
 
 ## Puesta en marcha
@@ -26,6 +34,8 @@ SGPR/
 1. Crea un proyecto en [supabase.com](https://supabase.com).
 2. Abre el **SQL Editor** y ejecuta el contenido completo de [`database/schema.sql`](database/schema.sql).
 3. Copia la URL del proyecto y la **service role key** (Settings → API).
+
+> Si tu base se creó con una versión anterior de `schema.sql`, ejecuta en su lugar [`database/migraciones/001-pedidos-y-reservas.sql`](database/migraciones/001-pedidos-y-reservas.sql) **antes** de desplegar el backend. Se puede repetir y no borra datos.
 
 ### 2. Backend
 
@@ -52,9 +62,11 @@ npm run dev            # http://localhost:5173
 
 | Rol | Puede |
 |---|---|
-| **Cliente** | Ver menú público, registrarse, pedir con carrito, ver sus pedidos, reservar mesa |
+| **Cliente** | Pedir con carrito, ver sus pedidos, reservar mesa y cancelar sus reservas |
 | **Mesero** | Panel de mesas en vivo, tomar comandas por mesa, cambiar estado de pedidos, facturar |
-| **Administrador** | Todo lo anterior + CRUD de menú/categorías, inventario, proveedores, empleados, dashboard y reportes |
+| **Administrador** | Dashboard y reportes. Crear, activar/desactivar y eliminar platos; crear categorías; crear insumos, ajustar su stock y eliminarlos; crear y eliminar proveedores; crear y desactivar usuarios |
+
+El menú público se ve sin iniciar sesión. El registro de clientes está en `/register`, pero la página de inicio no lo enlaza: la interfaz pública está pensada para el personal. Editar los demás datos de platos, insumos, proveedores y usuarios solo se puede por la API.
 
 ## API (resumen)
 
@@ -74,10 +86,14 @@ Base: `/api` — autenticación con `Authorization: Bearer <token>`.
 
 ## Detalles de negocio
 
-- Al crear un pedido se **descuenta el inventario** según la receta de cada plato (`plato_insumos`); si no hay stock suficiente responde `409`.
+- Al crear un pedido se **descuenta el inventario** según la receta de cada plato (`plato_insumos`); si no hay stock suficiente responde `409`. Todo ocurre en una función de PostgreSQL (`crear_pedido`), así que un pedido rechazado no descuenta nada.
+- Las recetas solo se cargan con el seed o por SQL: un plato creado desde la aplicación no tiene receta y no descuenta inventario.
+- Un pedido avanza `abierto` → `en_cocina` → `servido` → `pagado`, y a `pagado` solo se llega facturando. Cancelar devuelve los insumos si el pedido aún no se sirvió.
+- Cada reserva ocupa la mesa **2 horas**; la base rechaza dos reservas activas que se crucen en la misma mesa.
+- Un cliente solo ve y cancela lo suyo. Desactivar a un usuario o cambiarle el rol tiene efecto en su siguiente petición.
 - El total se calcula en el backend: `subtotal + IVA (IVA_PORCENTAJE) + propina`.
 - Facturar un pedido genera un registro en `facturas` y pasa la mesa a `en_limpieza`.
-- Las acciones sensibles quedan registradas en la tabla `auditoria`.
+- Los ingresos, los pedidos y los cambios en usuarios, menú e inventario quedan registrados en la tabla `auditoria`.
 - Los reportes usan las vistas `v_ventas_diarias`, `v_platos_mas_vendidos` y `v_alertas_stock`.
 
 ## Variables de entorno
@@ -91,6 +107,7 @@ JWT_SECRET=una-cadena-larga-y-aleatoria   # obligatorio, la API no arranca sin �
 JWT_EXPIRES_IN=8h
 PORT=4000
 CORS_ORIGIN=http://localhost:5173
+TRUST_PROXY=1                            # proxies que hay delante de la API
 ADMIN_PASSWORD=                          # obligatoria solo para `npm run seed`
 IVA_PORCENTAJE=0.08
 PROPINA_SUGERIDA=0.10
@@ -102,9 +119,18 @@ Frontend (`frontend/.env`):
 VITE_API_URL=http://localhost:4000/api
 ```
 
+## Tests
+
+```bash
+cd backend
+npm test
+```
+
+Usan el runner de Node y una base PostgreSQL en memoria (PGlite) con el `schema.sql` real, así que no necesitan Supabase. Cubren las funciones SQL, la migración, los permisos por rol, el inventario y las reservas. El frontend no tiene tests.
+
 ## Pendientes / ideas futuras
 
-- Tests automatizados (Vitest / Supertest)
+- Pantalla para editar platos y sus recetas
 - Paginación en listados grandes
 - Subida de imágenes de platos a Supabase Storage
 - Notificaciones en tiempo real (hoy el frontend hace polling cada 8s)
