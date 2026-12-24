@@ -314,7 +314,7 @@ end;
 $$;
 
 -- Cancela un pedido una sola vez. Devuelve los insumos si aun no se sirvio
--- y suelta la mesa si no le quedan otros pedidos activos.
+-- y pasa la mesa a limpieza si no le quedan otros pedidos activos.
 create or replace function public.cancelar_pedido(p_pedido_id integer)
 returns jsonb
 language plpgsql
@@ -364,8 +364,9 @@ begin
   -- Si otro pedido de la mesa se cierra a la vez, espera a que termine
   perform 1 from mesas where id = v_pedido.mesa_id for update;
 
+  -- Siempre a limpieza: otro pedido de la mesa pudo haberse servido antes
   update mesas
-  set estado = case when v_servido then 'en_limpieza' else 'libre' end
+  set estado = 'en_limpieza'
   where id = v_pedido.mesa_id
     and estado = 'ocupada'
     and not exists (
