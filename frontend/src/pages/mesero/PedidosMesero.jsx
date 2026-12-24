@@ -36,7 +36,7 @@ export default function PedidosMesero() {
         <div key={p.id} className="card" style={{ marginBottom: 12 }}>
           <div className="row between">
             <div>
-              <strong>#{p.id.slice(0, 8)}</strong>
+              <strong>#{p.id}</strong>
               <span style={{ marginLeft: 10 }} className={`badge ${p.estado}`}>{p.estado}</span>
               {p.mesas && <span style={{ marginLeft: 10 }}>Mesa {p.mesas.numero}</span>}
             </div>
