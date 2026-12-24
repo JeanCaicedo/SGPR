@@ -1,5 +1,6 @@
 const { z } = require('zod');
 const supabase = require('../config/supabase');
+const { audit } = require('../middleware/audit');
 
 const insumoSchema = z.object({
   nombre: z.string().min(2),
@@ -26,6 +27,7 @@ async function crear(req, res, next) {
     const { data, error } = await supabase.from('inventario')
       .insert(datos).select().single();
     if (error) throw error;
+    await audit(req, 'crear_insumo', 'inventario', { id: data.id, ...datos });
     res.status(201).json(data);
   } catch (e) {
     if (e.issues) return res.status(400).json({ error: 'Datos invalidos', detalle: e.issues });
@@ -40,6 +42,7 @@ async function actualizar(req, res, next) {
       .update({ ...datos, actualizado_en: new Date().toISOString() })
       .eq('id', req.params.id).select().single();
     if (error) throw error;
+    await audit(req, 'actualizar_insumo', 'inventario', { id: data.id, ...datos });
     res.json(data);
   } catch (e) {
     if (e.issues) return res.status(400).json({ error: 'Datos invalidos', detalle: e.issues });
@@ -51,6 +54,7 @@ async function eliminar(req, res, next) {
   try {
     const { error } = await supabase.from('inventario').delete().eq('id', req.params.id);
     if (error) throw error;
+    await audit(req, 'eliminar_insumo', 'inventario', { id: req.params.id });
     res.status(204).end();
   } catch (e) { next(e); }
 }

@@ -1,5 +1,6 @@
 const { z } = require('zod');
 const supabase = require('../config/supabase');
+const { audit } = require('../middleware/audit');
 
 async function listarCategorias(_req, res, next) {
   try {
@@ -39,6 +40,7 @@ async function crearPlato(req, res, next) {
     const datos = platoSchema.parse(req.body);
     const { data, error } = await supabase.from('platos').insert(datos).select().single();
     if (error) throw error;
+    await audit(req, 'crear_plato', 'platos', { id: data.id, ...datos });
     res.status(201).json(data);
   } catch (e) {
     if (e.issues) return res.status(400).json({ error: 'Datos invalidos', detalle: e.issues });
@@ -53,6 +55,7 @@ async function actualizarPlato(req, res, next) {
     const { data, error } = await supabase
       .from('platos').update(datos).eq('id', id).select().single();
     if (error) throw error;
+    await audit(req, 'actualizar_plato', 'platos', { id, ...datos });
     res.json(data);
   } catch (e) {
     if (e.issues) return res.status(400).json({ error: 'Datos invalidos', detalle: e.issues });
@@ -65,6 +68,7 @@ async function eliminarPlato(req, res, next) {
     const id = Number(req.params.id);
     const { error } = await supabase.from('platos').delete().eq('id', id);
     if (error) throw error;
+    await audit(req, 'eliminar_plato', 'platos', { id });
     res.status(204).end();
   } catch (e) { next(e); }
 }
@@ -76,6 +80,7 @@ async function crearCategoria(req, res, next) {
     const { data, error } = await supabase
       .from('categorias').insert({ nombre }).select().single();
     if (error) throw error;
+    await audit(req, 'crear_categoria', 'categorias', { id: data.id, nombre });
     res.status(201).json(data);
   } catch (e) { next(e); }
 }

@@ -44,7 +44,7 @@ async function register(req, res, next) {
       throw error;
     }
 
-    await audit(req, 'registro', 'usuarios', { id: nuevo.id, rol: nuevo.rol });
+    await audit(req, 'registro', 'usuarios', { id: nuevo.id, rol: nuevo.rol }, nuevo.id);
     const token = sign({ sub: nuevo.id, rol: nuevo.rol, nombre: nuevo.nombre });
     res.status(201).json({ token, usuario: nuevo });
   } catch (e) {
@@ -69,7 +69,7 @@ async function login(req, res, next) {
     const ok = await bcrypt.compare(password, u.password_hash);
     if (!ok) return res.status(401).json({ error: 'Credenciales invalidas' });
 
-    await audit({ ...req, user: { sub: u.id } }, 'login', 'usuarios', { email });
+    await audit(req, 'login', 'usuarios', { email }, u.id);
     const token = sign({ sub: u.id, rol: u.rol, nombre: u.nombre });
     res.json({
       token,
