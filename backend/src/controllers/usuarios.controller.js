@@ -1,5 +1,6 @@
 const supabase = require('../config/supabase');
 const bcrypt = require('bcryptjs');
+const { audit } = require('../middleware/audit');
 
 async function listar(_req, res, next) {
   try {
@@ -25,6 +26,7 @@ async function crear(req, res, next) {
       if (error.code === '23505') return res.status(409).json({ error: 'Email ya registrado' });
       throw error;
     }
+    await audit(req, 'crear_usuario', 'usuarios', { id: data.id, rol: data.rol });
     res.status(201).json(data);
   } catch (e) { next(e); }
 }
@@ -40,6 +42,8 @@ async function actualizar(req, res, next) {
       .update(cambios).eq('id', req.params.id)
       .select('id, nombre, email, rol, activo').single();
     if (error) throw error;
+    // Solo los nombres de los campos, para no guardar datos personales ni el hash
+    await audit(req, 'actualizar_usuario', 'usuarios', { id: data.id, campos: Object.keys(req.body) });
     res.json(data);
   } catch (e) { next(e); }
 }
@@ -50,6 +54,7 @@ async function desactivar(req, res, next) {
       .update({ activo: false }).eq('id', req.params.id)
       .select('id, activo').single();
     if (error) throw error;
+    await audit(req, 'desactivar_usuario', 'usuarios', { id: data.id });
     res.json(data);
   } catch (e) { next(e); }
 }
