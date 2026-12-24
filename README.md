@@ -92,7 +92,7 @@ Base: `/api` — autenticación con `Authorization: Bearer <token>`.
 - Cada reserva ocupa la mesa **2 horas**; la base rechaza dos reservas activas que se crucen en la misma mesa.
 - Un cliente solo ve y cancela lo suyo. Desactivar a un usuario o cambiarle el rol tiene efecto en su siguiente petición.
 - El total se calcula en el backend: `subtotal + IVA (IVA_PORCENTAJE) + propina`.
-- Facturar un pedido genera un registro en `facturas` y pasa la mesa a `en_limpieza`.
+- Facturar un pedido genera un registro en `facturas` y pasa la mesa a `en_limpieza` si no le quedan otros pedidos activos.
 - Los ingresos, los pedidos y los cambios en usuarios, menú e inventario quedan registrados en la tabla `auditoria`.
 - Los reportes usan las vistas `v_ventas_diarias`, `v_platos_mas_vendidos` y `v_alertas_stock`.
 

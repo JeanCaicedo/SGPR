@@ -105,6 +105,23 @@ test('la base rechaza reservas activas que se cruzan en la misma mesa', async ()
   await reservar(1, '2030-01-10', '19:00');
 });
 
+async function comprobarMesaCompartida(db) {
+  const a = await pedir(db, [{ plato_id: 3, cantidad: 1 }], 1);
+  const b = await pedir(db, [{ plato_id: 3, cantidad: 1 }], 1);
+  const facturar = async id => {
+    await db.query("update pedidos set estado = 'servido' where id = $1", [id]);
+    await db.query("select facturar_pedido($1, 'efectivo', null)", [id]);
+  };
+  await facturar(a.id);
+  assert.equal(await mesa(db, 1), 'ocupada');
+  await facturar(b.id);
+  assert.equal(await mesa(db, 1), 'en_limpieza');
+}
+
+test('facturar no libera la mesa mientras tenga otro pedido activo', async () => {
+  await comprobarMesaCompartida(await baseConDatos());
+});
+
 async function comprobarPermisos(db) {
   for (const f of FUNCIONES) {
     const { rows: [p] } = await db.query(`select
@@ -146,6 +163,7 @@ test('la migracion actualiza una base anterior y se puede repetir', async () => 
   const { rows } = await db.query('select dia::text from v_ventas_diarias');
   assert.deepEqual(rows, [{ dia: '2030-01-10' }]);
   assert.equal(await contar(db, 'reservas'), 2);
+  await comprobarMesaCompartida(db);
 });
 
 test('la migracion se detiene si la base no usa ids enteros', async () => {
