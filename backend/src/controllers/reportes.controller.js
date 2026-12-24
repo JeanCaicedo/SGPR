@@ -1,4 +1,5 @@
 const supabase = require('../config/supabase');
+const { hoy, DESFASE } = require('../utils/fecha');
 
 async function ventasDiarias(_req, res, next) {
   try {
@@ -20,10 +21,10 @@ async function platosMasVendidos(_req, res, next) {
 
 async function resumen(_req, res, next) {
   try {
-    const hoy = new Date().toISOString().slice(0, 10);
+    const fechaHoy = hoy();
     const { data: hoyVentas, error: hErr } = await supabase
       .from('pedidos').select('total').eq('estado', 'pagado')
-      .gte('creado_en', `${hoy}T00:00:00`);
+      .gte('creado_en', `${fechaHoy}T00:00:00${DESFASE}`);
     if (hErr) throw hErr;
     const ventasHoy = (hoyVentas || []).reduce((s, p) => s + Number(p.total), 0);
 
@@ -32,7 +33,7 @@ async function resumen(_req, res, next) {
 
     const { data: stockBajo } = await supabase.from('v_alertas_stock').select('*');
     const { count: reservasHoy } = await supabase
-      .from('reservas').select('id', { count: 'exact', head: true }).eq('fecha', hoy);
+      .from('reservas').select('id', { count: 'exact', head: true }).eq('fecha', fechaHoy);
 
     res.json({
       ventasHoy,
