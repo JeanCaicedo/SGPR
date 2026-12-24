@@ -31,13 +31,13 @@ SGPR/
 
 ```bash
 cd backend
-cp .env.example .env   # completa SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY y JWT_SECRET
+cp .env.example .env   # completa SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, JWT_SECRET y ADMIN_PASSWORD
 npm install
 npm run seed           # crea admin, categorías, mesas, platos, insumos y recetas
 npm run dev            # http://localhost:4000
 ```
 
-> El seed crea el usuario administrador `admin@sgpr.com` / `admin123`. Cámbiale la contraseña apenas entres.
+> El seed crea el usuario administrador `admin@sgpr.com` con la contraseña que pongas en `ADMIN_PASSWORD` (mínimo 12 caracteres). Si esa variable falta, el seed no se ejecuta. Si el administrador ya existe, no le cambia la contraseña.
 
 ### 3. Frontend
 
@@ -91,6 +91,7 @@ JWT_SECRET=una-cadena-larga-y-aleatoria   # obligatorio, la API no arranca sin �
 JWT_EXPIRES_IN=8h
 PORT=4000
 CORS_ORIGIN=http://localhost:5173
+ADMIN_PASSWORD=                          # obligatoria solo para `npm run seed`
 IVA_PORCENTAJE=0.08
 PROPINA_SUGERIDA=0.10
 ```
