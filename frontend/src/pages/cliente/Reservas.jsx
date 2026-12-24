@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import api from '../../services/api';
 
 export default function Reservas() {
-  const [fecha, setFecha] = useState(new Date().toISOString().slice(0, 10));
+  const [fecha, setFecha] = useState(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }));
   const [hora, setHora] = useState('19:00');
   const [personas, setPersonas] = useState(2);
   const [mesas, setMesas] = useState([]);
