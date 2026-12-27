@@ -132,11 +132,11 @@ VITE_API_URL=http://localhost:4000/api
 ## Tests
 
 ```bash
-cd backend && npm test
-cd frontend && npm test
+npm test --prefix backend
+npm test --prefix frontend
 ```
 
-Los del backend usan el runner de Node y una base PostgreSQL en memoria (PGlite) con el `schema.sql` real, así que no necesitan Supabase. Cubren las funciones SQL, la migración, los permisos por rol, el inventario y las reservas. Los del frontend solo cubren el formato de dinero y fechas y la elección del dibujo de cada plato; las pantallas no tienen tests.
+Los del backend usan el runner de Node y una base PostgreSQL en memoria (PGlite) con el `schema.sql` real, así que no necesitan Supabase. Cubren las funciones SQL, la migración, los permisos por rol, el inventario y las reservas. Los del frontend solo cubren el formato de dinero y fechas, los mensajes de error y la elección del dibujo de cada plato; las pantallas no tienen tests.
 
 ## Pendientes / ideas futuras
 
