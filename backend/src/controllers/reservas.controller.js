@@ -56,7 +56,7 @@ async function disponibilidad(req, res, next) {
     const ocupadas = await mesasOcupadas(fecha, hora);
     res.json(mesas.map(m => ({ ...m, disponible: !ocupadas.has(m.id) })));
   } catch (e) {
-    if (e.issues) return res.status(400).json({ error: 'Fecha u hora invalidas', detalle: e.issues });
+    if (e.issues) return res.status(400).json({ error: 'Fecha u hora inválidas', detalle: e.issues });
     next(e);
   }
 }
@@ -75,7 +75,7 @@ async function crear(req, res, next) {
     if (mErr) throw mErr;
     if (!mesa) return res.status(404).json({ error: 'Mesa no encontrada' });
     if (datos.personas > mesa.capacidad) {
-      return res.status(400).json({ error: `La mesa es para maximo ${mesa.capacidad} personas` });
+      return res.status(400).json({ error: `La mesa es para máximo ${mesa.capacidad} personas` });
     }
 
     const ocupadas = await mesasOcupadas(datos.fecha, datos.hora);
@@ -96,7 +96,7 @@ async function crear(req, res, next) {
     }
     res.status(201).json(data);
   } catch (e) {
-    if (e.issues) return res.status(400).json({ error: 'Datos invalidos', detalle: e.issues });
+    if (e.issues) return res.status(400).json({ error: 'Datos inválidos', detalle: e.issues });
     next(e);
   }
 }

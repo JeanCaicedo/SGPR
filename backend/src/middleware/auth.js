@@ -9,7 +9,7 @@ async function authRequired(req, res, next) {
   try {
     datos = verify(token);
   } catch {
-    return res.status(401).json({ error: 'Token invalido o expirado' });
+    return res.status(401).json({ error: 'Token inválido o expirado' });
   }
   try {
     // El token dura horas: se consulta la base para que desactivar a alguien

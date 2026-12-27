@@ -22,7 +22,7 @@ async function crear(req, res, next) {
     if (error) throw error;
     res.status(201).json(data);
   } catch (e) {
-    if (e.issues) return res.status(400).json({ error: 'Datos invalidos', detalle: e.issues });
+    if (e.issues) return res.status(400).json({ error: 'Datos inválidos', detalle: e.issues });
     next(e);
   }
 }
@@ -34,7 +34,7 @@ async function actualizar(req, res, next) {
     if (error) throw error;
     res.json(data);
   } catch (e) {
-    if (e.issues) return res.status(400).json({ error: 'Datos invalidos', detalle: e.issues });
+    if (e.issues) return res.status(400).json({ error: 'Datos inválidos', detalle: e.issues });
     next(e);
   }
 }

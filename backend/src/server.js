@@ -36,7 +36,7 @@ app.use((req, res) => res.status(404).json({ error: 'No encontrado', path: req.p
 app.use((err, _req, res, _next) => {
   console.error('[error]', err);
   // Los codigos 22xxx de PostgreSQL son datos que no caben o no tienen el formato de la columna
-  if (/^22/.test(err.code)) return res.status(400).json({ error: 'Datos invalidos' });
+  if (/^22/.test(err.code)) return res.status(400).json({ error: 'Datos inválidos' });
   // El mensaje solo sale si el error trae un status 4xx; los demas pueden describir la base
   if (err.status >= 400 && err.status < 500) return res.status(err.status).json({ error: err.message });
   res.status(500).json({ error: 'Error interno' });

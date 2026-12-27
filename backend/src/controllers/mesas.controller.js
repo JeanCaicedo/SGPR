@@ -20,7 +20,7 @@ async function cambiarEstado(req, res, next) {
   try {
     const estados = ['libre','ocupada','reservada','en_limpieza'];
     const nuevo = String(req.body?.estado);
-    if (!estados.includes(nuevo)) return res.status(400).json({ error: 'Estado invalido' });
+    if (!estados.includes(nuevo)) return res.status(400).json({ error: 'Estado inválido' });
     const { data, error } = await supabase
       .from('mesas').update({ estado: nuevo }).eq('id', req.params.id).select().single();
     if (error) throw error;
@@ -34,12 +34,12 @@ async function crear(req, res, next) {
     const { data, error } = await supabase
       .from('mesas').insert(datos).select().single();
     if (error) {
-      if (error.code === '23505') return res.status(409).json({ error: 'Ya existe una mesa con ese numero' });
+      if (error.code === '23505') return res.status(409).json({ error: 'Ya existe una mesa con ese número' });
       throw error;
     }
     res.status(201).json(data);
   } catch (e) {
-    if (e.issues) return res.status(400).json({ error: 'Datos invalidos', detalle: e.issues });
+    if (e.issues) return res.status(400).json({ error: 'Datos inválidos', detalle: e.issues });
     next(e);
   }
 }

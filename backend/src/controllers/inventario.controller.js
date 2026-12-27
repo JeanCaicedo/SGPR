@@ -31,7 +31,7 @@ async function crear(req, res, next) {
     await audit(req, 'crear_insumo', 'inventario', { id: data.id, ...datos });
     res.status(201).json(data);
   } catch (e) {
-    if (e.issues) return res.status(400).json({ error: 'Datos invalidos', detalle: e.issues });
+    if (e.issues) return res.status(400).json({ error: 'Datos inválidos', detalle: e.issues });
     next(e);
   }
 }
@@ -46,7 +46,7 @@ async function actualizar(req, res, next) {
     await audit(req, 'actualizar_insumo', 'inventario', { id: data.id, ...datos });
     res.json(data);
   } catch (e) {
-    if (e.issues) return res.status(400).json({ error: 'Datos invalidos', detalle: e.issues });
+    if (e.issues) return res.status(400).json({ error: 'Datos inválidos', detalle: e.issues });
     next(e);
   }
 }

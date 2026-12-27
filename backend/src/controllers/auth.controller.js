@@ -48,7 +48,7 @@ async function register(req, res, next) {
     const token = sign({ sub: nuevo.id, rol: nuevo.rol, nombre: nuevo.nombre });
     res.status(201).json({ token, usuario: nuevo });
   } catch (e) {
-    if (e.issues) return res.status(400).json({ error: 'Datos invalidos', detalle: e.issues });
+    if (e.issues) return res.status(400).json({ error: 'Datos inválidos', detalle: e.issues });
     next(e);
   }
 }
@@ -64,10 +64,10 @@ async function login(req, res, next) {
       .maybeSingle();
 
     if (error) throw error;
-    if (!u || !u.activo) return res.status(401).json({ error: 'Credenciales invalidas' });
+    if (!u || !u.activo) return res.status(401).json({ error: 'Credenciales inválidas' });
 
     const ok = await bcrypt.compare(password, u.password_hash);
-    if (!ok) return res.status(401).json({ error: 'Credenciales invalidas' });
+    if (!ok) return res.status(401).json({ error: 'Credenciales inválidas' });
 
     await audit(req, 'login', 'usuarios', { email }, u.id);
     const token = sign({ sub: u.id, rol: u.rol, nombre: u.nombre });
@@ -76,7 +76,7 @@ async function login(req, res, next) {
       usuario: { id: u.id, nombre: u.nombre, email: u.email, rol: u.rol },
     });
   } catch (e) {
-    if (e.issues) return res.status(400).json({ error: 'Datos invalidos', detalle: e.issues });
+    if (e.issues) return res.status(400).json({ error: 'Datos inválidos', detalle: e.issues });
     next(e);
   }
 }

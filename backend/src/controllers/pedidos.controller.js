@@ -36,7 +36,7 @@ async function crearPedido(req, res, next) {
     await audit(req, 'crear_pedido', 'pedidos', { id: pedido.id, total: pedido.total });
     res.status(201).json(pedido);
   } catch (e) {
-    if (e.issues) return res.status(400).json({ error: 'Datos invalidos', detalle: e.issues });
+    if (e.issues) return res.status(400).json({ error: 'Datos inválidos', detalle: e.issues });
     next(e);
   }
 }
@@ -106,7 +106,7 @@ async function cambiarEstado(req, res, next) {
       return res.status(400).json({ error: 'Para marcar un pedido como pagado hay que facturarlo' });
     }
     if (nuevo !== 'cancelado' && !Object.hasOwn(ESTADO_PREVIO, nuevo)) {
-      return res.status(400).json({ error: 'Estado invalido' });
+      return res.status(400).json({ error: 'Estado inválido' });
     }
 
     const data = nuevo === 'cancelado'

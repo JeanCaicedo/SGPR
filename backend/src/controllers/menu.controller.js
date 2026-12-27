@@ -44,7 +44,7 @@ async function crearPlato(req, res, next) {
     await audit(req, 'crear_plato', 'platos', { id: data.id, ...datos });
     res.status(201).json(data);
   } catch (e) {
-    if (e.issues) return res.status(400).json({ error: 'Datos invalidos', detalle: e.issues });
+    if (e.issues) return res.status(400).json({ error: 'Datos inválidos', detalle: e.issues });
     next(e);
   }
 }
@@ -59,7 +59,7 @@ async function actualizarPlato(req, res, next) {
     await audit(req, 'actualizar_plato', 'platos', { id, ...datos });
     res.json(data);
   } catch (e) {
-    if (e.issues) return res.status(400).json({ error: 'Datos invalidos', detalle: e.issues });
+    if (e.issues) return res.status(400).json({ error: 'Datos inválidos', detalle: e.issues });
     next(e);
   }
 }
@@ -81,7 +81,7 @@ async function crearCategoria(req, res, next) {
     const { data, error } = await supabase
       .from('categorias').insert({ nombre }).select().single();
     if (error) {
-      if (error.code === '23505') return res.status(409).json({ error: 'Ya existe una categoria con ese nombre' });
+      if (error.code === '23505') return res.status(409).json({ error: 'Ya existe una categoría con ese nombre' });
       throw error;
     }
     await audit(req, 'crear_categoria', 'categorias', { id: data.id, nombre });
