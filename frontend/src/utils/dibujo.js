@@ -12,6 +12,7 @@ const POR_NOMBRE = [
   ['bandeja', /bandeja|tipico/],
   ['posta', /posta|guiso|sudado|estofad/],
   ['parrilla', /pollo|pechuga|carne|lomo|churrasco|costilla|cerdo/],
+  ['postre', /torta|tres leches|brownie/],
   ['flan', /flan|natilla|enyucado|cocada|helado/],
 ];
 const POR_CATEGORIA = [

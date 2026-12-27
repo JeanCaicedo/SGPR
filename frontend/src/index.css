@@ -122,6 +122,7 @@ select {
 .estado.en_limpieza { background: var(--agua-100); color: #164a60; }
 .estado.en_cocina { background: var(--brasa-100); color: #84300c; }
 
+.zona-aviso { scroll-margin: 16px; }
 .aviso {
   display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
   padding: 10px 14px; margin-bottom: 20px; border-radius: var(--r-control); font-weight: 500;
@@ -229,25 +230,21 @@ div.vacio { display: grid; gap: 16px; justify-items: start; }
 .detalle-vacio { display: grid; justify-items: center; gap: 12px; padding: 48px 12px; text-align: center; color: var(--suave); }
 .detalle > header { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .detalle > header h2 { font-size: 1.5rem; font-weight: 700; }
+.detalle h2:focus { outline: none; }
 .detalle > header p { color: var(--suave); }
 .detalle > header button { margin: -8px -10px 0 0; }
 
 .segmentos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .segmentos legend { padding: 0 0 6px; font-weight: 600; font-size: .9375rem; }
-.segmentos label { position: relative; }
-.segmentos input { position: absolute; inset: 0; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
-.segmentos span {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  min-height: 62px; padding: 6px 0; border-radius: var(--r-control); background: var(--piso);
-  font-size: .8125rem; font-weight: 600; font-stretch: 90%; color: #54404a;
-  transition: background-color .15s, color .15s;
+.segmentos button {
+  flex-direction: column; gap: 4px; min-height: 62px; padding: 6px 0; border: 0; background: var(--piso);
+  font-size: .8125rem; font-stretch: 90%; color: #54404a;
 }
-.segmentos label:hover span { background: var(--linea); }
-.segmentos input:focus-visible + span { outline: 3px solid var(--foco); outline-offset: 1px; }
-.segmentos .libre input:checked + span { background: var(--hoja); color: #fff; }
-.segmentos .ocupada input:checked + span { background: var(--corozo-700); color: #fff; }
-.segmentos .reservada input:checked + span { background: var(--mango); color: #3d2600; }
-.segmentos .en_limpieza input:checked + span { background: var(--agua); color: #fff; }
+.segmentos button:hover { background: var(--linea); }
+.segmentos .libre[aria-pressed='true'] { background: var(--hoja); color: #fff; }
+.segmentos .ocupada[aria-pressed='true'] { background: var(--corozo-700); color: #fff; }
+.segmentos .reservada[aria-pressed='true'] { background: var(--mango); color: #3d2600; }
+.segmentos .en_limpieza[aria-pressed='true'] { background: var(--agua); color: #fff; }
 
 .cuenta { margin-top: 20px; }
 .cuenta header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
@@ -410,11 +407,12 @@ td { padding: 8px 16px 8px 0; border-top: 1.5px solid var(--linea); height: 60px
 th:last-child, td:last-child { padding-right: 0; }
 th.num { text-align: right; }
 .num + th, .num + td { padding-left: 24px; }
-.con-dibujo { font-weight: 600; min-width: 220px; }
-.con-dibujo > .foto, .con-dibujo > .ilustracion { display: inline-block; vertical-align: middle; width: 48px; height: 48px; margin-right: 14px; }
+.con-dibujo { display: flex; align-items: center; gap: 14px; font-weight: 600; line-height: 1.25; }
+.con-dibujo > .foto, .con-dibujo > .ilustracion { flex: none; width: 48px; height: 48px; }
 .con-dibujo > .foto { padding: 2px; }
 .con-dibujo > .foto:has(img) { padding: 0; }
 .con-dibujo > .ilustracion { width: 36px; height: 36px; }
+.tel { white-space: nowrap; }
 .apagado { color: var(--suave); }
 .ajuste { white-space: nowrap; }
 .ajuste input { width: 104px; margin-right: 8px; }
@@ -478,6 +476,9 @@ th.num { text-align: right; }
 .servida > :nth-child(8) { --x: 98%; --y: 34%; --t: 27; --g: 0deg; }
 .servida > :nth-child(9) { --x: 6%; --y: 2%; --t: 36; --g: 15deg; }
 .portada .servida { position: absolute; inset: 0 0 0 48%; clip-path: ellipse(100% 130% at 100% 50%); }
+/* El botón de ingreso va arriba a la derecha: la limonada y los patacones le dejan el espacio */
+.portada .servida > :nth-child(2) { --y: 31%; }
+.portada .servida > :nth-child(7) { --x: 40%; }
 
 .carta { max-width: 1248px; margin: 0 auto; padding: 48px 24px 64px; }
 .carta section { scroll-margin-top: 24px; }
@@ -503,9 +504,11 @@ th.num { text-align: right; }
 @media (max-width: 1180px) {
   .portada-texto { max-width: 44vw; }
   .pedir, .salon-cuerpo { grid-template-columns: minmax(0, 1fr) 312px; gap: 16px; }
+  .platos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 256px), 1fr)); }
+  .platos .foto { width: 92px; }
   .detalle { padding: 16px; }
   .segmentos { grid-template-columns: repeat(2, 1fr); }
-  .segmentos span { flex-direction: row; gap: 6px; min-height: 48px; }
+  .segmentos button { flex-direction: row; gap: 6px; min-height: 48px; }
   .detalle > .fila > * { flex: 1 1 100%; }
   .favoritos ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .reservar, .resumen { grid-template-columns: minmax(0, 1fr); }
@@ -566,6 +569,9 @@ th.num { text-align: right; }
   .panel.tabla td:first-child { order: 0; flex: 1 1 calc(100% - 62px); }
   .panel.tabla tr:has(.fantasma) td:first-child { flex-basis: calc(100% - 130px); }
   .panel.tabla td:last-child { order: 1; }
+  .reportes :is(th, td) { padding-right: 10px; }
+  .reportes :is(.num + th, .num + td) { padding-left: 6px; }
+  .con-dibujo { gap: 10px; }
   .panel.tabla td:has(.nivel) { flex: 1 1 150px; }
   .favoritos ol, .alta form { grid-template-columns: minmax(0, 1fr); }
   .cifra { font-size: 2.125rem; }
@@ -581,6 +587,10 @@ th.num { text-align: right; }
   .ingreso { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .ingreso .servida { grid-row: 1; height: 190px; }
   .ingreso form { align-content: start; }
+}
+/* En 320 px la tabla de platos vendidos no cabe con los dibujos */
+@media (max-width: 360px) {
+  .reportes .con-dibujo > .ilustracion { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

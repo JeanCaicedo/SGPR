@@ -74,6 +74,7 @@ export default function Reservas() {
             <label className="campo">Personas<input type="number" min="1" max="1000" value={personas} onChange={e => setPersonas(e.target.value)} /></label>
           </div>
           {!libres.datos && !libres.error && <Cargando filas={2} />}
+          {libres.datos && mesas.length === 0 && <p className="vacio">Todavía no hay mesas para reservar.</p>}
           <Plano mesas={mesas} resumen={z => {
             const n = z.filter(m => situacion(m).clase === 'libre').length;
             return n ? `${n} de ${z.length} disponibles` : 'Ninguna disponible';
@@ -85,7 +86,7 @@ export default function Reservas() {
             }}
           </Plano>
           <div className="confirmar">
-            <p>{mesa
+            <p>{!(Number(personas) > 0) ? 'Escribe cuántas personas vienen.' : mesa
               ? <><strong>Mesa {mesa.numero}</strong> para {personas}, {dia(franja.fecha)} a las {franja.hora}. Queda apartada 2 horas.</>
               : 'Elige una mesa disponible en el plano.'}</p>
             <button type="button" disabled={!mesa || !(Number(personas) > 0) || enviando} onClick={reservar}>{enviando ? 'Reservando' : 'Reservar'}</button>

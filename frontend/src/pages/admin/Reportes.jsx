@@ -34,7 +34,7 @@ export default function Reportes() {
                 <tbody>
                   {top.map(p => (
                     <tr key={p.id}>
-                      <td className="con-dibujo"><Ilustracion nombre={p.nombre} />{p.nombre}</td>
+                      <td><span className="con-dibujo"><Ilustracion nombre={p.nombre} />{p.nombre}</span></td>
                       <td className="num">{cantidad(p.unidades_vendidas)}</td>
                       <td className="num">{dinero(p.ingresos)}</td>
                     </tr>

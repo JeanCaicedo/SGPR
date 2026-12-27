@@ -39,6 +39,11 @@ export default function Carta({ platos, categorias, carrito, titulo, conNotas, e
         </ul>
       </div>
 
+      {/* Va antes del papel: así desaparece cuando el papel ya está a la vista */}
+      {items.length > 0 && (
+        <a className="boton ver-pedido" href="#pedido"><span>Ver pedido ({unidades})</span><strong>{dinero(subtotal)}</strong></a>
+      )}
+
       <section id="pedido" className="tiquete armar" tabIndex={-1} aria-label={titulo}>
         <div className="papel">
           <header><h2>{titulo}</h2>{unidades > 0 && <p>{unidades} {unidades === 1 ? 'plato' : 'platos'}</p>}</header>
@@ -76,10 +81,6 @@ export default function Carta({ platos, categorias, carrito, titulo, conNotas, e
           )}
         </div>
       </section>
-
-      {items.length > 0 && (
-        <a className="boton ver-pedido" href="#pedido"><span>Ver pedido ({unidades})</span><strong>{dinero(subtotal)}</strong></a>
-      )}
     </div>
   );
 }

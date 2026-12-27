@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { colorLiquido, dibujoDe } from '../utils/dibujo.js';
 
 // Platos vistos desde arriba, como las mesas del plano. Cada dibujo va centrado en 120 x 120.
@@ -197,12 +198,13 @@ export default function Ilustracion({ nombre, categoria }) {
   );
 }
 
-// Foto del plato si tiene; si no, su dibujo. El nombre ya va escrito al lado.
+// Foto del plato si tiene y carga; si no, su dibujo. El nombre ya va escrito al lado.
 export function FotoPlato({ plato }) {
+  const [rota, setRota] = useState(false);
   return (
     <span className="foto">
-      {plato.imagen_url
-        ? <img src={plato.imagen_url} alt="" loading="lazy" />
+      {plato.imagen_url && !rota
+        ? <img src={plato.imagen_url} alt="" loading="lazy" onError={() => setRota(true)} />
         : <Ilustracion nombre={plato.nombre} categoria={plato.categorias?.nombre} />}
     </span>
   );

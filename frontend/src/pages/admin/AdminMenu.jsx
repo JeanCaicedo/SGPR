@@ -13,7 +13,7 @@ const VACIO = { nombre: '', precio: '', categoria_id: '', descripcion: '', image
 
 export default function AdminMenu() {
   const { datos, error, cargar } = useDatos(['/menu/platos', '/menu/categorias']);
-  const { err, ocupado, hacer } = useAccion(cargar);
+  const { err, ok, ocupado, hacer } = useAccion(cargar);
   const [nuevo, setNuevo] = useState(VACIO);
   const [nuevaCategoria, setNuevaCategoria] = useState('');
   const [platos, categorias] = datos || [[], []];
@@ -27,13 +27,13 @@ export default function AdminMenu() {
       precio: Number(nuevo.precio),
       categoria_id: nuevo.categoria_id ? Number(nuevo.categoria_id) : undefined,
       imagen_url: nuevo.imagen_url || undefined,
-    }));
+    }), `Plato creado: ${nuevo.nombre}.`);
     if (bien) setNuevo(VACIO);
   }
 
   async function crearCategoria(e) {
     e.preventDefault();
-    if (await hacer(() => api.post('/menu/categorias', { nombre: nuevaCategoria.trim() }))) setNuevaCategoria('');
+    if (await hacer(() => api.post('/menu/categorias', { nombre: nuevaCategoria.trim() }), `Categoría creada: ${nuevaCategoria.trim()}.`)) setNuevaCategoria('');
   }
 
   return (
@@ -67,7 +67,7 @@ export default function AdminMenu() {
           </form>
         </details>
       </div>
-      <Aviso error={err || error} onReintentar={err ? undefined : cargar} />
+      <Aviso error={err || error} exito={ok} onReintentar={err ? undefined : cargar} />
 
       {!datos && !error && <Cargando filas={6} />}
       {datos && platos.length === 0 && <p className="vacio">El menú está vacío. Crea el primer plato para que aparezca en la carta.</p>}
@@ -77,7 +77,7 @@ export default function AdminMenu() {
           <tbody>
             {platos.map(p => (
               <tr key={p.id}>
-                <td className="con-dibujo"><FotoPlato plato={p} />{p.nombre}</td>
+                <td><span className="con-dibujo"><FotoPlato plato={p} />{p.nombre}</span></td>
                 <td>{p.categorias?.nombre || 'Sin categoría'}</td>
                 <td className="num">{dinero(p.precio)}</td>
                 <td>

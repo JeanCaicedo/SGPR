@@ -1,4 +1,5 @@
-import { NavLink, useNavigate } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { ROLES } from '../utils/formato.js';
 import Icono from './Icono.jsx';
@@ -28,12 +29,16 @@ const ENLACES = {
 export default function Navbar() {
   const { user, logout } = useAuth();
   const nav = useNavigate();
+  const { pathname } = useLocation();
+  const menu = useRef(null);
+  // En el teléfono los seis enlaces del administrador no caben: se corre hasta el de la pantalla actual
+  useEffect(() => { menu.current?.querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [pathname]);
   if (!user) return null;
 
   return (
     <header className="barra">
       <div className="marca"><Logo tam={36} /><span>SGPR</span></div>
-      <nav aria-label="Principal">
+      <nav ref={menu} aria-label="Principal">
         {(ENLACES[user.rol] || []).map(e => (
           <NavLink key={e.to} to={e.to} end={e.to === '/admin'}><Icono nombre={e.icono} tam={24} />{e.label}</NavLink>
         ))}
