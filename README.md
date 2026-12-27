@@ -4,11 +4,13 @@ Aplicación fullstack para administrar un restaurante: menú, pedidos, mesas, re
 
 Proyecto académico en equipo.
 
-| Menú público | Pedidos activos |
+| Plano del salón | Pedidos activos |
 |---|---|
-| ![Menú público con los platos por categoría](docs/capturas/menu.png) | ![Pedidos en cocina con su mesa y total](docs/capturas/pedidos.png) |
-| **Panel de mesas** | **Dashboard** |
-| ![Estado de cada mesa del salón](docs/capturas/mesas.png) | ![Ventas del día, platos más vendidos y ventas por día](docs/capturas/dashboard.png) |
+| ![Plano del salón por zonas, con el estado de cada mesa y la cuenta de la mesa elegida](docs/capturas/mesas.png) | ![Pedidos como tiquetes, separados en abiertos, en cocina y por cobrar](docs/capturas/pedidos.png) |
+| **Menú público** | **Resumen del administrador** |
+| ![Menú público con los platos por categoría, cada uno con su dibujo](docs/capturas/menu.png) | ![Ventas de hoy y por día, insumos por reponer y platos más vendidos](docs/capturas/dashboard.png) |
+
+Las capturas usan datos de ejemplo: los platos, las personas y las ventas son inventados.
 
 ## Stack
 
@@ -65,8 +67,8 @@ npm run dev            # http://localhost:5173
 | Rol | Puede |
 |---|---|
 | **Cliente** | Pedir con carrito, ver sus pedidos, reservar mesa y cancelar sus reservas |
-| **Mesero** | Panel de mesas en vivo, tomar comandas por mesa, cambiar estado de pedidos, facturar |
-| **Administrador** | Dashboard y reportes. Crear, activar/desactivar y eliminar platos; crear categorías; crear insumos, ajustar su stock y eliminarlos; crear y eliminar proveedores; crear y desactivar usuarios |
+| **Mesero** | Ver el plano del salón por zonas y cambiar el estado de cada mesa, tomar comandas por mesa, cambiar estado de pedidos, facturar |
+| **Administrador** | Resumen y reportes. Crear, activar/desactivar y eliminar platos; crear categorías; crear insumos, ajustar su stock y eliminarlos; crear y eliminar proveedores; crear y desactivar usuarios |
 
 El menú público se ve sin iniciar sesión. El registro de clientes está en `/register`, pero la página de inicio no lo enlaza: la interfaz pública está pensada para el personal. Editar los demás datos de platos, insumos, proveedores y usuarios solo se puede por la API.
 
@@ -85,6 +87,12 @@ Base: `/api` — autenticación con `Authorization: Bearer <token>`.
 | Proveedores | CRUD completo (admin) |
 | Usuarios | CRUD + desactivación (admin) |
 | Reportes | `GET /reportes/resumen`, `/reportes/ventas-diarias`, `/reportes/platos-mas-vendidos` (admin) |
+
+## Interfaz
+
+- Un plato sin foto se muestra con un dibujo SVG que sale de su nombre o, si no dice nada, de su categoría.
+- El estado de una mesa se distingue por la palabra, el icono y la trama, no solo por el color.
+- La tipografía es [Asap](https://github.com/Omnibus-Type/Asap), servida desde el propio sitio con licencia OFL ([`OFL.txt`](frontend/src/assets/fuente/OFL.txt)).
 
 ## Detalles de negocio
 
@@ -124,11 +132,11 @@ VITE_API_URL=http://localhost:4000/api
 ## Tests
 
 ```bash
-cd backend
-npm test
+cd backend && npm test
+cd frontend && npm test
 ```
 
-Usan el runner de Node y una base PostgreSQL en memoria (PGlite) con el `schema.sql` real, así que no necesitan Supabase. Cubren las funciones SQL, la migración, los permisos por rol, el inventario y las reservas. El frontend no tiene tests.
+Los del backend usan el runner de Node y una base PostgreSQL en memoria (PGlite) con el `schema.sql` real, así que no necesitan Supabase. Cubren las funciones SQL, la migración, los permisos por rol, el inventario y las reservas. Los del frontend solo cubren el formato de dinero y fechas y la elección del dibujo de cada plato; las pantallas no tienen tests.
 
 ## Pendientes / ideas futuras
 
