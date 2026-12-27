@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import useAccion from '../../hooks/useAccion.js';
@@ -19,14 +19,28 @@ const RUTAS = ['/mesas', ...ACTIVOS.map(e => `/pedidos?estado=${e}`)];
 export default function MesasPanel() {
   const { datos, error, cargar } = useDatos(RUTAS, 8000);
   const [elegida, setElegida] = useState(null);
-  const { err, hacer } = useAccion(cargar);
+  const [cambio, setCambio] = useState(null);
+  const titulo = useRef(null);
+  const { err, ocupado, hacer } = useAccion(cargar);
   const [mesas, ...pedidos] = datos || [[]];
 
   const mesa = mesas.find(m => m.id === elegida);
   const cuantas = (lista, estado) => lista.filter(m => m.estado === estado).length;
   const pedidosDe = id => pedidos.flat().filter(p => p.mesa_id === id);
 
-  const cambiar = (id, estado) => hacer(() => api.patch(`/mesas/${id}/estado`, { estado }));
+  async function cambiar(id, estado) {
+    if (ocupado || estado === mesa.estado) return;
+    setCambio({ id, estado });
+    await hacer(() => api.patch(`/mesas/${id}/estado`, { estado }));
+    setCambio(null);
+  }
+
+  // El panel va después de todas las mesas: el foco entra a su título y al cerrar vuelve a la mesa
+  useEffect(() => { titulo.current?.focus({ preventScroll: true }); }, [elegida]);
+  function cerrar() {
+    document.getElementById(`mesa-${elegida}`)?.focus({ preventScroll: true });
+    setElegida(null);
+  }
 
   function nota(m) {
     const [p] = pedidosDe(m.id);
@@ -51,12 +65,12 @@ export default function MesasPanel() {
         <div className="salon-cuerpo">
           <Plano mesas={mesas} resumen={z => `${cuantas(z, 'libre')} de ${z.length} libres`}>
             {m => (
-              <Mesa key={m.id} mesa={m} clase={m.estado} icono={ESTADOS[m.estado].icono} texto={ESTADOS[m.estado].texto}
+              <Mesa key={m.id} id={`mesa-${m.id}`} mesa={m} clase={m.estado} icono={ESTADOS[m.estado].icono} texto={ESTADOS[m.estado].texto}
                 nota={nota(m)} aria-pressed={m.id === elegida} onClick={() => setElegida(m.id === elegida ? null : m.id)} />
             )}
           </Plano>
 
-          <aside className={`detalle ${mesa ? 'abierto' : ''}`} aria-label="Mesa elegida">
+          <aside className={`detalle ${mesa ? 'abierto' : ''}`} aria-label="Mesa elegida" onKeyDown={e => e.key === 'Escape' && mesa && cerrar()}>
             {!mesa && (
               <div className="detalle-vacio">
                 <Icono nombre="mesas" tam={40} />
@@ -67,19 +81,18 @@ export default function MesasPanel() {
               <>
                 <header>
                   <div>
-                    <h2>Mesa {mesa.numero}</h2>
-                    <p>{mesa.ubicacion ? `${mesa.ubicacion}, ` : ''}{mesa.capacidad} puestos</p>
+                    <h2 ref={titulo} tabIndex={-1}>Mesa {mesa.numero}</h2>
+                    <p>{mesa.ubicacion ? `${mesa.ubicacion}, ` : ''}{mesa.capacidad} {mesa.capacidad === 1 ? 'puesto' : 'puestos'}</p>
                   </div>
-                  <button type="button" className="solo-icono" aria-label="Cerrar" onClick={() => setElegida(null)}><Icono nombre="cerrar" /></button>
+                  <button type="button" className="solo-icono" aria-label="Cerrar" onClick={cerrar}><Icono nombre="cerrar" /></button>
                 </header>
 
-                <fieldset className="segmentos">
-                  <legend>Estado de la mesa</legend>
+                {/* Botones y no radios: con las flechas, un radio enviaría a la API cada estado por el que pasa */}
+                <fieldset className="segmentos" aria-busy={ocupado}>
+                  <legend>{cambio?.id === mesa.id ? 'Guardando el estado' : 'Estado de la mesa'}</legend>
                   {DE_MESA.map(e => (
-                    <label key={e} className={e}>
-                      <input type="radio" name="estado" value={e} checked={mesa.estado === e} onChange={() => cambiar(mesa.id, e)} />
-                      <span><Icono nombre={ESTADOS[e].icono} />{ESTADOS[e].texto}</span>
-                    </label>
+                    <button key={e} type="button" className={e} aria-pressed={e === (cambio?.id === mesa.id ? cambio.estado : mesa.estado)}
+                      onClick={() => cambiar(mesa.id, e)}><Icono nombre={ESTADOS[e].icono} />{ESTADOS[e].texto}</button>
                   ))}
                 </fieldset>
 
