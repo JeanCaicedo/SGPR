@@ -1,48 +1,65 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import api from '../../services/api';
+import useAccion from '../../hooks/useAccion.js';
+import useDatos from '../../hooks/useDatos.js';
+import Aviso from '../../components/Aviso.jsx';
+import BotonConfirmar from '../../components/BotonConfirmar.jsx';
+import Cargando from '../../components/Cargando.jsx';
+import Icono from '../../components/Icono.jsx';
+
+const VACIO = { nombre: '', contacto: '', telefono: '', email: '' };
 
 export default function Proveedores() {
-  const [items, setItems] = useState([]);
-  const [nuevo, setNuevo] = useState({ nombre: '', contacto: '', telefono: '', email: '' });
+  const { datos, error, cargar } = useDatos(['/proveedores']);
+  const { err, ocupado, hacer } = useAccion(cargar);
+  const [nuevo, setNuevo] = useState(VACIO);
+  const items = datos?.[0] || [];
+  const upd = campo => e => setNuevo({ ...nuevo, [campo]: e.target.value });
 
-  async function cargar() { const { data } = await api.get('/proveedores'); setItems(data); }
-  useEffect(() => { cargar(); }, []);
-
-  async function crear() {
-    await api.post('/proveedores', nuevo);
-    setNuevo({ nombre: '', contacto: '', telefono: '', email: '' });
-    cargar();
-  }
-  async function eliminar(id) {
-    if (!confirm('¿Eliminar proveedor?')) return;
-    await api.delete(`/proveedores/${id}`);
-    cargar();
+  async function crear(e) {
+    e.preventDefault();
+    if (await hacer(() => api.post('/proveedores', nuevo))) setNuevo(VACIO);
   }
 
   return (
     <div>
-      <h2>Proveedores</h2>
-      <div className="card" style={{ marginBottom: 16 }}>
-        <div className="grid grid-4">
-          <div><label>Nombre</label><input value={nuevo.nombre} onChange={e => setNuevo({ ...nuevo, nombre: e.target.value })} /></div>
-          <div><label>Contacto</label><input value={nuevo.contacto} onChange={e => setNuevo({ ...nuevo, contacto: e.target.value })} /></div>
-          <div><label>Teléfono</label><input value={nuevo.telefono} onChange={e => setNuevo({ ...nuevo, telefono: e.target.value })} /></div>
-          <div><label>Email</label><input value={nuevo.email} onChange={e => setNuevo({ ...nuevo, email: e.target.value })} /></div>
-        </div>
-        <button onClick={crear} style={{ marginTop: 12 }}>Agregar</button>
+      <div className="cabecera">
+        <h1>Proveedores</h1>
+        <details className="alta">
+          <summary><Icono nombre="mas" />Nuevo proveedor</summary>
+          <form onSubmit={crear}>
+            <label className="campo">Nombre<input required minLength={2} value={nuevo.nombre} onChange={upd('nombre')} /></label>
+            <label className="campo">Persona de contacto<input value={nuevo.contacto} onChange={upd('contacto')} /></label>
+            <label className="campo">Teléfono<input type="tel" value={nuevo.telefono} onChange={upd('telefono')} /></label>
+            <label className="campo">Correo<input type="email" value={nuevo.email} onChange={upd('email')} /></label>
+            <button type="submit" disabled={ocupado}>Agregar proveedor</button>
+          </form>
+        </details>
       </div>
+      <Aviso error={err || error} onReintentar={err ? undefined : cargar} />
 
-      <table>
-        <thead><tr><th>Nombre</th><th>Contacto</th><th>Teléfono</th><th>Email</th><th></th></tr></thead>
-        <tbody>
-          {items.map(p => (
-            <tr key={p.id}>
-              <td>{p.nombre}</td><td>{p.contacto}</td><td>{p.telefono}</td><td>{p.email}</td>
-              <td><button className="danger" onClick={() => eliminar(p.id)}>×</button></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {!datos && !error && <Cargando />}
+      {datos && items.length === 0 && <p className="vacio">No hay proveedores. Agrega el primero para asociarlo a tus insumos.</p>}
+      {items.length > 0 && (
+        <div className="panel tabla"><table>
+          <thead><tr><th>Proveedor</th><th>Contacto</th><th>Teléfono</th><th>Correo</th><th><span className="oculto">Acciones</span></th></tr></thead>
+          <tbody>
+            {items.map(p => (
+              <tr key={p.id}>
+                <td><strong>{p.nombre}</strong></td>
+                <td>{p.contacto || '–'}</td>
+                <td>{p.telefono ? <a href={`tel:${p.telefono}`}>{p.telefono}</a> : '–'}</td>
+                <td>{p.email ? <a href={`mailto:${p.email}`}>{p.email}</a> : '–'}</td>
+                <td className="num">
+                  <BotonConfirmar className="solo-icono" aria-label={`Eliminar ${p.nombre}`} disabled={ocupado}
+                    pregunta={`¿Eliminar ${p.nombre}?`} detalle="Sus insumos quedan sin proveedor."
+                    accion="Eliminar proveedor" onConfirmar={() => hacer(() => api.delete(`/proveedores/${p.id}`))}><Icono nombre="basura" /></BotonConfirmar>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+      )}
     </div>
   );
 }

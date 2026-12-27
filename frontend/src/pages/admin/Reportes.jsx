@@ -1,52 +1,64 @@
-import { useEffect, useState } from 'react';
-import api from '../../services/api';
+import useDatos from '../../hooks/useDatos.js';
+import Aviso from '../../components/Aviso.jsx';
+import Cargando from '../../components/Cargando.jsx';
+import GraficoVentas from '../../components/GraficoVentas.jsx';
+import Ilustracion from '../../components/Ilustracion.jsx';
+import { cantidad, dia, dinero } from '../../utils/formato.js';
 
 export default function Reportes() {
-  const [ventas, setVentas] = useState([]);
-  const [top, setTop] = useState([]);
-
-  useEffect(() => {
-    api.get('/reportes/ventas-diarias').then(r => setVentas(r.data));
-    api.get('/reportes/platos-mas-vendidos').then(r => setTop(r.data));
-  }, []);
-
-  const totalMes = ventas.reduce((s, v) => s + Number(v.ventas_totales), 0);
+  const { datos, error, cargar } = useDatos(['/reportes/ventas-diarias', '/reportes/platos-mas-vendidos']);
+  const [ventas, top] = datos || [[], []];
+  const total = ventas.reduce((s, v) => s + Number(v.ventas_totales), 0);
 
   return (
     <div>
-      <h2>Reportes</h2>
+      <div className="cabecera"><h1>Reportes</h1></div>
+      <Aviso error={error} onReintentar={cargar} />
+      {!datos && !error && <Cargando />}
+      {datos && (
+        <div className="reportes">
+          <section className="panel ventas">
+            <header>
+              <div><h2>Total vendido</h2><p className="cifra">{dinero(total)}</p></div>
+              {ventas.length > 0 && <p className="promedio">Promedio por día<strong>{dinero(total / ventas.length)}</strong></p>}
+            </header>
+            <GraficoVentas ventas={ventas} />
+          </section>
 
-      <div className="card" style={{ marginBottom: 16 }}>
-        <h3 style={{ marginTop: 0 }}>Ventas últimos 30 días</h3>
-        <p><strong>Total acumulado:</strong> ${totalMes.toLocaleString()}</p>
-        <table>
-          <thead><tr><th>Día</th><th>Pedidos</th><th>Ventas</th></tr></thead>
-          <tbody>
-            {ventas.map(v => (
-              <tr key={v.dia}>
-                <td>{v.dia}</td><td>{v.pedidos}</td>
-                <td>${Number(v.ventas_totales).toLocaleString()}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          <section className="panel">
+            <h2>Diez platos más vendidos</h2>
+            {top.length === 0 && <p className="vacio">Aún no hay platos cobrados.</p>}
+            {top.length > 0 && (
+              <div className="tabla"><table>
+                <thead><tr><th>Plato</th><th className="num">Unidades</th><th className="num">Ingresos</th></tr></thead>
+                <tbody>
+                  {top.map(p => (
+                    <tr key={p.id}>
+                      <td className="con-dibujo"><Ilustracion nombre={p.nombre} />{p.nombre}</td>
+                      <td className="num">{cantidad(p.unidades_vendidas)}</td>
+                      <td className="num">{dinero(p.ingresos)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table></div>
+            )}
+          </section>
 
-      <div className="card">
-        <h3 style={{ marginTop: 0 }}>Top 10 platos más vendidos</h3>
-        <table>
-          <thead><tr><th>#</th><th>Plato</th><th>Unidades</th><th>Ingresos</th></tr></thead>
-          <tbody>
-            {top.map((p, i) => (
-              <tr key={p.id}>
-                <td>{i + 1}</td><td>{p.nombre}</td>
-                <td>{p.unidades_vendidas}</td>
-                <td>${Number(p.ingresos).toLocaleString()}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          {ventas.length > 0 && (
+            <section className="panel">
+              <h2>Ventas por día</h2>
+              <div className="tabla"><table>
+                <thead><tr><th>Día</th><th className="num">Pedidos</th><th className="num">Ventas</th></tr></thead>
+                <tbody>
+                  {ventas.map(v => (
+                    <tr key={v.dia}><td>{dia(v.dia)}</td><td className="num">{v.pedidos}</td><td className="num">{dinero(v.ventas_totales)}</td></tr>
+                  ))}
+                </tbody>
+              </table></div>
+            </section>
+          )}
+        </div>
+      )}
     </div>
   );
 }

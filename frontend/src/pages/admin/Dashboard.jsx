@@ -1,81 +1,75 @@
-import { useEffect, useState } from 'react';
-import api from '../../services/api';
+import { Link } from 'react-router-dom';
+import useDatos from '../../hooks/useDatos.js';
+import Aviso from '../../components/Aviso.jsx';
+import Cargando from '../../components/Cargando.jsx';
+import GraficoVentas from '../../components/GraficoVentas.jsx';
+import Icono from '../../components/Icono.jsx';
+import Ilustracion from '../../components/Ilustracion.jsx';
+import { cantidad, dinero } from '../../utils/formato.js';
 
 export default function Dashboard() {
-  const [resumen, setResumen] = useState(null);
-  const [topPlatos, setTopPlatos] = useState([]);
-  const [ventas, setVentas] = useState([]);
-  const [alertas, setAlertas] = useState([]);
-
-  useEffect(() => {
-    api.get('/reportes/resumen').then(r => setResumen(r.data));
-    api.get('/reportes/platos-mas-vendidos').then(r => setTopPlatos(r.data));
-    api.get('/reportes/ventas-diarias').then(r => setVentas(r.data));
-    api.get('/inventario/alertas').then(r => setAlertas(r.data));
-  }, []);
+  const { datos, error, cargar } = useDatos([
+    '/reportes/resumen', '/reportes/platos-mas-vendidos', '/reportes/ventas-diarias', '/inventario/alertas',
+  ]);
+  const [resumen, top, ventas, alertas] = datos || [];
+  const masVendido = Math.max(...(top || []).map(p => Number(p.unidades_vendidas)), 1);
 
   return (
     <div>
-      <h2>Panel del administrador</h2>
-      {alertas.length > 0 && (
-        <div className="alert">
-          <strong>{alertas.length} insumos con stock bajo:</strong>{' '}
-          {alertas.map(a => `${a.nombre} (${a.stock})`).join(', ')}
+      <div className="cabecera"><h1>Resumen</h1></div>
+      <Aviso error={error} onReintentar={cargar} />
+      {!datos && !error && <Cargando />}
+      {datos && (
+        <div className="resumen">
+          <section className="panel ventas">
+            <header>
+              <div>
+                <h2>Ventas de hoy</h2>
+                <p className="cifra">{dinero(resumen.ventasHoy)}</p>
+              </div>
+              <ul className="ahora">
+                <li><Icono nombre="pedidos" tam={24} /><span><strong>{resumen.pedidosAbiertos}</strong> {resumen.pedidosAbiertos === 1 ? 'pedido abierto' : 'pedidos abiertos'}</span></li>
+                <li><Icono nombre="reservas" tam={24} /><span><strong>{resumen.reservasHoy}</strong> {resumen.reservasHoy === 1 ? 'reserva para hoy' : 'reservas para hoy'}</span></li>
+              </ul>
+            </header>
+            <GraficoVentas ventas={ventas} />
+          </section>
+
+          <section className="panel compras">
+            <h2>Por reponer</h2>
+            {alertas.length === 0 && <p className="vacio">Todos los insumos están por encima de su mínimo.</p>}
+            <ul>
+              {alertas.slice(0, 5).map(a => (
+                <li key={a.id}>
+                  <div><strong>{a.nombre}</strong><span className="suave">{a.proveedor || 'Sin proveedor'}</span></div>
+                  <p className={Number(a.stock) === 0 ? 'agotado' : ''}>
+                    <Icono nombre="alerta" tam={18} />
+                    {Number(a.stock) === 0 ? 'Agotado' : `Quedan ${cantidad(a.stock)} ${a.unidad}`}
+                    <span className="suave">mínimo {cantidad(a.stock_minimo)}</span>
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <Link className="boton secundario" to="/admin/inventario">{alertas.length > 5 ? `Ver los ${alertas.length} en inventario` : 'Ir al inventario'}</Link>
+          </section>
+
+          <section className="panel favoritos">
+            <h2>Platos más vendidos</h2>
+            {top.length === 0 && <p className="vacio">Aún no hay platos cobrados.</p>}
+            <ol>
+              {top.slice(0, 6).map(p => (
+                <li key={p.id}>
+                  <Ilustracion nombre={p.nombre} />
+                  <div>
+                    <p><strong>{p.nombre}</strong><span>{dinero(p.ingresos)}</span></p>
+                    <p className="medida"><i style={{ width: `${p.unidades_vendidas / masVendido * 82}%` }} />{cantidad(p.unidades_vendidas)}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
         </div>
       )}
-
-      <div className="grid grid-4" style={{ marginBottom: 20 }}>
-        <div className="stat">
-          <div className="num">${Number(resumen?.ventasHoy || 0).toLocaleString()}</div>
-          <div className="label">Ventas de hoy</div>
-        </div>
-        <div className="stat">
-          <div className="num">{resumen?.pedidosAbiertos ?? '–'}</div>
-          <div className="label">Pedidos abiertos</div>
-        </div>
-        <div className="stat">
-          <div className="num">{resumen?.reservasHoy ?? '–'}</div>
-          <div className="label">Reservas hoy</div>
-        </div>
-        <div className="stat">
-          <div className="num">{resumen?.alertasStock ?? '–'}</div>
-          <div className="label">Alertas de stock</div>
-        </div>
-      </div>
-
-      <div className="grid grid-2">
-        <div className="card">
-          <h3 style={{ marginTop: 0 }}>Top platos vendidos</h3>
-          <table>
-            <thead><tr><th>Plato</th><th>Unidades</th><th>Ingresos</th></tr></thead>
-            <tbody>
-              {topPlatos.map(p => (
-                <tr key={p.id}>
-                  <td>{p.nombre}</td>
-                  <td>{p.unidades_vendidas}</td>
-                  <td>${Number(p.ingresos).toLocaleString()}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="card">
-          <h3 style={{ marginTop: 0 }}>Ventas por día</h3>
-          <table>
-            <thead><tr><th>Día</th><th>Pedidos</th><th>Ventas</th></tr></thead>
-            <tbody>
-              {ventas.map(v => (
-                <tr key={v.dia}>
-                  <td>{v.dia}</td>
-                  <td>{v.pedidos}</td>
-                  <td>${Number(v.ventas_totales).toLocaleString()}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
     </div>
   );
 }
