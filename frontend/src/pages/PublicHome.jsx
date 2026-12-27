@@ -1,104 +1,68 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import api from '../services/api';
 import { useAuth } from '../context/AuthContext.jsx';
+import useDatos from '../hooks/useDatos.js';
+import Aviso from '../components/Aviso.jsx';
+import Cargando from '../components/Cargando.jsx';
+import { FotoPlato } from '../components/Ilustracion.jsx';
+import Logo from '../components/Logo.jsx';
+import MesaServida from '../components/MesaServida.jsx';
+import { dinero } from '../utils/formato.js';
+
+const PANEL = { cliente: '/menu', mesero: '/mesero/mesas', administrador: '/admin' };
 
 export default function PublicHome() {
   const { user } = useAuth();
-  const [platos, setPlatos] = useState([]);
-  const [categorias, setCategorias] = useState([]);
+  const { datos, error, cargar } = useDatos(['/menu/platos?soloDisponibles=true', '/menu/categorias']);
+  const [platos, categorias] = datos || [[], []];
 
-  useEffect(() => {
-    api.get('/menu/platos?soloDisponibles=true').then(r => setPlatos(r.data)).catch(() => {});
-    api.get('/menu/categorias').then(r => setCategorias(r.data)).catch(() => {});
-  }, []);
-
-  const grupos = categorias
-    .map(c => ({ categoria: c, items: platos.filter(p => p.categoria_id === c.id) }))
-    .filter(g => g.items.length > 0);
-  const sinCategoria = platos.filter(p => !p.categoria_id);
-
-  const dashFor = (rol) =>
-    rol === 'cliente' ? '/menu'
-    : rol === 'mesero' ? '/mesero/mesas'
-    : '/admin';
+  const grupos = [...categorias, { id: null, nombre: 'Otros' }]
+    .map(c => ({ ...c, platos: platos.filter(p => (p.categoria_id || null) === c.id) }))
+    .filter(g => g.platos.length > 0);
 
   return (
-    <div className="public-page">
-      <header className="public-header">
-        <div className="public-header-inner">
-          <div>
-            <h1 className="public-brand">SGPR</h1>
-            <span className="muted">Restaurante</span>
-          </div>
-          <nav className="row">
-            {user ? (
-              <Link to={dashFor(user.rol)} className="btn-link">
-                Mi panel ({user.nombre})
-              </Link>
-            ) : (
-              <Link to="/login" className="btn-link">
-                Acceso del personal
-              </Link>
-            )}
-          </nav>
+    <div className="publica">
+      <header className="portada">
+        <div className="portada-barra">
+          <p className="marca"><Logo tam={36} /><span>SGPR</span></p>
+          {user
+            ? <Link to={PANEL[user.rol]} className="boton claro">Ir a mi panel</Link>
+            : <Link to="/login" className="boton claro">Acceso del personal</Link>}
         </div>
+        <div className="portada-texto">
+          <h1>Nuestro menú</h1>
+          <p>Para hacer un pedido o reservar, acércate a la barra o pide a tu mesero.</p>
+          {grupos.length > 1 && (
+            <nav aria-label="Categorías del menú">
+              {grupos.map(g => <a key={g.id} href={`#categoria-${g.id}`}>{g.nombre}</a>)}
+            </nav>
+          )}
+        </div>
+        <MesaServida />
       </header>
 
-      <section className="public-hero">
-        <h2>Nuestro menú</h2>
-        <p className="muted">
-          Explora nuestros platos. Para hacer un pedido o reservar, acércate a la barra o pide a tu mesero.
-        </p>
-      </section>
-
-      <main className="container">
-        {platos.length === 0 && (
-          <div className="card"><p className="muted">El menú aún no está disponible. Vuelve pronto.</p></div>
-        )}
-
+      <main className="carta">
+        <Aviso error={error} onReintentar={cargar} />
+        {!datos && !error && <Cargando filas={5} />}
+        {datos && platos.length === 0 && <p className="vacio">El menú aún no está disponible. Vuelve pronto.</p>}
         {grupos.map(g => (
-          <section key={g.categoria.id} className="public-section">
-            <h3>{g.categoria.nombre}</h3>
-            <div className="grid grid-3">
-              {g.items.map(p => (
-                <div key={p.id} className="plato-card">
-                  {p.imagen_url
-                    ? <img src={p.imagen_url} alt={p.nombre} />
-                    : <div className="plato-imagen-vacia" />}
-                  <strong>{p.nombre}</strong>
-                  {p.descripcion && <span className="muted">{p.descripcion}</span>}
-                  <span className="precio">${Number(p.precio).toLocaleString()}</span>
-                </div>
+          <section key={g.id} id={`categoria-${g.id}`}>
+            <h2>{g.nombre}</h2>
+            <ul>
+              {g.platos.map(p => (
+                <li key={p.id}>
+                  <FotoPlato plato={p} />
+                  <div>
+                    <h3><span>{p.nombre}</span><span className="precio">{dinero(p.precio)}</span></h3>
+                    {p.descripcion && <p>{p.descripcion}</p>}
+                  </div>
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
         ))}
-
-        {sinCategoria.length > 0 && (
-          <section className="public-section">
-            <h3>Otros</h3>
-            <div className="grid grid-3">
-              {sinCategoria.map(p => (
-                <div key={p.id} className="plato-card">
-                  {p.imagen_url
-                    ? <img src={p.imagen_url} alt={p.nombre} />
-                    : <div className="plato-imagen-vacia" />}
-                  <strong>{p.nombre}</strong>
-                  {p.descripcion && <span className="muted">{p.descripcion}</span>}
-                  <span className="precio">${Number(p.precio).toLocaleString()}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
       </main>
 
-      <footer className="public-footer">
-        <span className="muted">
-          © {new Date().getFullYear()} SGPR — Sistema de Gestión y Pedido de Restaurante
-        </span>
-      </footer>
+      <footer className="pie">© {new Date().getFullYear()} SGPR, Sistema de Gestión y Pedido de Restaurante</footer>
     </div>
   );
 }

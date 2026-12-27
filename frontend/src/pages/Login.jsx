@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import Aviso from '../components/Aviso.jsx';
+import Icono from '../components/Icono.jsx';
+import MesaServida from '../components/MesaServida.jsx';
+import { mensajeError } from '../utils/formato.js';
 
 export default function Login() {
   const { login } = useAuth();
@@ -17,35 +21,26 @@ export default function Login() {
       const u = await login(email, password);
       nav(u.rol === 'cliente' ? '/menu' : u.rol === 'mesero' ? '/mesero/mesas' : '/admin');
     } catch (e2) {
-      setErr(e2.response?.data?.error || 'Error de inicio de sesión');
+      setErr(mensajeError(e2));
     } finally { setLoading(false); }
   }
 
   return (
-    <div className="center-screen">
-      <form onSubmit={onSubmit} className="card" style={{ width: 380 }}>
-        <h2 style={{ marginTop: 0 }}>SGPR — Acceso del personal</h2>
-        <p className="muted">Solo personal autorizado (administrador o mesero).</p>
-
-        {err && <div className="alert">{err}</div>}
-
-        <div className="form-group">
-          <label>Email</label>
-          <input value={email} onChange={e => setEmail(e.target.value)} type="email" required />
-        </div>
-        <div className="form-group">
-          <label>Contraseña</label>
-          <input value={password} onChange={e => setPassword(e.target.value)} type="password" required />
-        </div>
-
-        <button type="submit" disabled={loading} style={{ width: '100%' }}>
-          {loading ? 'Ingresando...' : 'Ingresar'}
-        </button>
-
-        <p className="muted" style={{ marginTop: 14, textAlign: 'center' }}>
-          <Link to="/">← Volver al menú público</Link>
-        </p>
+    <main className="ingreso">
+      <form onSubmit={onSubmit}>
+        <Link to="/" className="volver"><Icono nombre="flecha" />Menú público</Link>
+        <h1>Acceso del personal</h1>
+        <p className="suave">Solo personal autorizado: administrador o mesero.</p>
+        <Aviso error={err} />
+        <label className="campo">Correo
+          <input value={email} onChange={e => setEmail(e.target.value)} type="email" autoComplete="username" required />
+        </label>
+        <label className="campo">Contraseña
+          <input value={password} onChange={e => setPassword(e.target.value)} type="password" autoComplete="current-password" required />
+        </label>
+        <button type="submit" className="ancho" disabled={loading}>{loading ? 'Ingresando' : 'Ingresar'}</button>
       </form>
-    </div>
+      <MesaServida />
+    </main>
   );
 }
