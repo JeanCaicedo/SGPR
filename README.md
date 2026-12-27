@@ -2,7 +2,7 @@
 
 Aplicación fullstack para administrar un restaurante: menú, pedidos, mesas, reservas, inventario con recetas, proveedores, empleados y reportes de ventas. Maneja tres roles con vistas propias: **cliente**, **mesero** y **administrador**.
 
-Proyecto académico en equipo.
+Proyecto académico en equipo, en desarrollo. Yo, Jean Caicedo, hice casi todo.
 
 | Plano del salón | Pedidos activos |
 |---|---|
