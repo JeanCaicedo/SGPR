@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Link, Outlet, Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 
@@ -22,18 +22,22 @@ import Empleados from './pages/admin/Empleados.jsx';
 import Reportes from './pages/admin/Reportes.jsx';
 
 function Page({ children }) {
-  return <div className="container">{children}</div>;
+  return <main className="contenido">{children}</main>;
+}
+
+// Las pantallas con sesión comparten la barra; el menú público y el ingreso no la llevan
+function Panel() {
+  return <div className="app"><Navbar /><Outlet /></div>;
 }
 
 export default function App() {
   return (
-    <div className="app-shell">
-      <Navbar />
-      <Routes>
-        <Route path="/" element={<PublicHome />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+    <Routes>
+      <Route path="/" element={<PublicHome />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
 
+      <Route element={<Panel />}>
         {/* Cliente */}
         <Route path="/menu" element={<ProtectedRoute roles={['cliente','mesero','administrador']}><Page><MenuCliente /></Page></ProtectedRoute>} />
         <Route path="/mis-pedidos" element={<ProtectedRoute roles={['cliente']}><Page><MisPedidos /></Page></ProtectedRoute>} />
@@ -52,8 +56,8 @@ export default function App() {
         <Route path="/admin/empleados" element={<ProtectedRoute roles={['administrador']}><Page><Empleados /></Page></ProtectedRoute>} />
         <Route path="/admin/reportes" element={<ProtectedRoute roles={['administrador']}><Page><Reportes /></Page></ProtectedRoute>} />
 
-        <Route path="*" element={<Page><div className="card">Página no encontrada</div></Page>} />
-      </Routes>
-    </div>
+        <Route path="*" element={<Page><h1>Página no encontrada</h1><p><Link to="/">Volver al menú</Link></p></Page>} />
+      </Route>
+    </Routes>
   );
 }
