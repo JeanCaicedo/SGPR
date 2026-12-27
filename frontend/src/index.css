@@ -235,7 +235,7 @@ div.vacio { display: grid; gap: 16px; justify-items: start; }
 .detalle > header button { margin: -8px -10px 0 0; }
 
 .segmentos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-.segmentos legend { padding: 0 0 6px; font-weight: 600; font-size: .9375rem; }
+.segmentos legend { grid-column: 1 / -1; padding: 0 0 6px; font-weight: 600; font-size: .9375rem; }
 .segmentos button {
   flex-direction: column; gap: 4px; min-height: 62px; padding: 6px 0; border: 0; background: var(--piso);
   font-size: .8125rem; font-stretch: 90%; color: #54404a;
