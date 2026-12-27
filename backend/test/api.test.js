@@ -138,9 +138,8 @@ test('un numero enorme responde 400 y no cambia nada', async () => {
 });
 
 test('un error de la base no llega con su mensaje interno', async () => {
-  await api('mesero', 'POST', '/pedidos', { items: AGUA });
-  // El plato tiene pedidos: la llave foranea impide borrarlo
-  const r = await api('admin', 'DELETE', '/menu/platos/3');
+  await db.exec('reset role; drop view v_alertas_stock; set role service_role');
+  const r = await api('admin', 'GET', '/inventario/alertas');
   assert.equal(r.status, 500);
   assert.deepEqual(r.json, { error: 'Error interno' });
 
@@ -148,6 +147,25 @@ test('un error de la base no llega con su mensaje interno', async () => {
   const repetida = await api('admin', 'POST', '/menu/categorias', { nombre: 'Sopas' });
   assert.equal(repetida.status, 409);
   assert.equal(repetida.json.error, 'Ya existe una categoría con ese nombre');
+});
+
+test('un plato vendido no se elimina: responde 409 y sugiere quitarlo de la carta', async () => {
+  await api('mesero', 'POST', '/pedidos', { items: AGUA });
+  const r = await api('admin', 'DELETE', '/menu/platos/3');
+  assert.equal(r.status, 409);
+  assert.match(r.json.error, /ya se vendió.*Quítalo de la carta/);
+  assert.equal((await api('admin', 'PUT', '/menu/platos/3', { disponible: false })).status, 200);
+  assert.equal((await api(null, 'GET', '/menu/platos')).json.length, 3);
+  // Uno sin ventas si se elimina, aunque tenga receta
+  assert.equal((await api('admin', 'DELETE', '/menu/platos/1')).status, 204);
+});
+
+test('un proveedor o un insumo en uso se puede eliminar', async () => {
+  const { json: p } = await api('admin', 'POST', '/proveedores', { nombre: 'La Costa' });
+  await api('admin', 'PUT', '/inventario/1', { proveedor_id: p.id });
+  assert.equal((await api('mesero', 'POST', '/pedidos', { items: [{ plato_id: 1, cantidad: 1 }] })).status, 201);
+  assert.equal((await api('admin', 'DELETE', `/proveedores/${p.id}`)).status, 204);
+  assert.equal((await api('admin', 'DELETE', '/inventario/1')).status, 204);
 });
 
 test('comanda, cocina, servido y factura', async () => {

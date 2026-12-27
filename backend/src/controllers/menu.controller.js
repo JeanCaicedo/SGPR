@@ -68,7 +68,13 @@ async function eliminarPlato(req, res, next) {
   try {
     const id = Number(req.params.id);
     const { error } = await supabase.from('platos').delete().eq('id', id);
-    if (error) throw error;
+    if (error) {
+      // 23503: pedido_items guarda los platos vendidos y no deja borrarlos
+      if (error.code === '23503') {
+        return res.status(409).json({ error: 'Este plato ya se vendió y no se puede eliminar. Quítalo de la carta para que no lo pidan más.' });
+      }
+      throw error;
+    }
     await audit(req, 'eliminar_plato', 'platos', { id });
     res.status(204).end();
   } catch (e) { next(e); }
