@@ -7,23 +7,25 @@ import { mensajeError } from '../utils/formato.js';
 export default function useDatos(rutas, cadaMs) {
   const [estado, setEstado] = useState({ datos: null, error: '' });
   const ultima = useRef(0);
+  const vista = useRef(0);
   const clave = rutas.join(' ');
 
   const cargar = useCallback(async () => {
     const turno = ++ultima.current;
     try {
       const respuestas = await Promise.all(clave.split(' ').map(r => api.get(r)));
-      // Una respuesta vieja no pisa a una más nueva
-      if (turno === ultima.current) setEstado({ datos: respuestas.map(r => r.data), error: '' });
+      // Una respuesta vieja no pisa a una más nueva. Se compara con la última que se vio, no con la
+      // última pedida: si la API tarda más que `cadaMs`, siempre habría otra en camino.
+      if (turno > vista.current) { vista.current = turno; setEstado({ datos: respuestas.map(r => r.data), error: '' }); }
     } catch (e) {
-      if (turno === ultima.current) setEstado(s => ({ ...s, error: mensajeError(e) }));
+      if (turno > vista.current) { vista.current = turno; setEstado(s => ({ ...s, error: mensajeError(e) })); }
     }
   }, [clave]);
 
   useEffect(() => {
     cargar();
     const reloj = cadaMs && setInterval(cargar, cadaMs);
-    return () => { clearInterval(reloj); ultima.current++; };
+    return () => { clearInterval(reloj); vista.current = ultima.current; };
   }, [cargar, cadaMs]);
 
   return { ...estado, cargar };
