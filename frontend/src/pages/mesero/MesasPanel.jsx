@@ -1,44 +1,109 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../../services/api';
+import useAccion from '../../hooks/useAccion.js';
+import useDatos from '../../hooks/useDatos.js';
+import Aviso from '../../components/Aviso.jsx';
+import Cargando from '../../components/Cargando.jsx';
+import Estado from '../../components/Estado.jsx';
+import Icono from '../../components/Icono.jsx';
+import Plano, { Mesa } from '../../components/Plano.jsx';
+import { ESTADOS, dinero, haceCuanto } from '../../utils/formato.js';
+
+const DE_MESA = ['libre', 'ocupada', 'reservada', 'en_limpieza'];
+// En orden de urgencia: lo servido se cobra, lo demás se espera
+const ACTIVOS = ['servido', 'en_cocina', 'abierto'];
+// Se piden por estado para no bajar todo el historial cada 8 segundos
+const RUTAS = ['/mesas', ...ACTIVOS.map(e => `/pedidos?estado=${e}`)];
 
 export default function MesasPanel() {
-  const [mesas, setMesas] = useState([]);
+  const { datos, error, cargar } = useDatos(RUTAS, 8000);
+  const [elegida, setElegida] = useState(null);
+  const { err, hacer } = useAccion(cargar);
+  const [mesas, ...pedidos] = datos || [[]];
 
-  async function cargar() {
-    const { data } = await api.get('/mesas');
-    setMesas(data);
-  }
-  useEffect(() => {
-    cargar();
-    const t = setInterval(cargar, 8000);
-    return () => clearInterval(t);
-  }, []);
+  const mesa = mesas.find(m => m.id === elegida);
+  const cuantas = (lista, estado) => lista.filter(m => m.estado === estado).length;
+  const pedidosDe = id => pedidos.flat().filter(p => p.mesa_id === id);
 
-  async function cambiar(id, estado) {
-    await api.patch(`/mesas/${id}/estado`, { estado });
-    cargar();
+  const cambiar = (id, estado) => hacer(() => api.patch(`/mesas/${id}/estado`, { estado }));
+
+  function nota(m) {
+    const [p] = pedidosDe(m.id);
+    if (!p) return '';
+    return p.estado === 'servido' ? `Por cobrar ${dinero(p.total)}` : `${ESTADOS[p.estado].texto} ${haceCuanto(p.creado_en)}`;
   }
 
   return (
-    <div>
-      <h2>Estado del salón</h2>
-      <p className="muted">Se actualiza cada 8 segundos.</p>
-      <div className="grid grid-3">
-        {mesas.map(m => (
-          <div key={m.id} className="card">
-            <div className="row between">
-              <strong>Mesa {m.numero}</strong>
-              <span className={`badge ${m.estado}`}>{m.estado.replace('_', ' ')}</span>
-            </div>
-            <p className="muted">Capacidad: {m.capacidad}<br />{m.ubicacion}</p>
-            <div className="row">
-              <button className="success" onClick={() => cambiar(m.id, 'libre')}>Libre</button>
-              <button className="danger" onClick={() => cambiar(m.id, 'ocupada')}>Ocupada</button>
-              <button className="warning" onClick={() => cambiar(m.id, 'en_limpieza')}>Limpieza</button>
-            </div>
-          </div>
-        ))}
+    <div className="salon">
+      <div className="cabecera">
+        <h1>Salón</h1>
+        <ul className="conteo" aria-label="Mesas por estado">
+          {DE_MESA.map(e => <li key={e}><Estado valor={e} /><strong>{datos ? cuantas(mesas, e) : '–'}</strong></li>)}
+        </ul>
       </div>
+      <Aviso error={err || error} onReintentar={err ? undefined : cargar} />
+
+      {!datos && !error && <Cargando filas={3} />}
+      {datos && mesas.length === 0 && <p className="vacio">Todavía no hay mesas. Se crean al preparar la base de datos.</p>}
+
+      {mesas.length > 0 && (
+        <div className="salon-cuerpo">
+          <Plano mesas={mesas} resumen={z => `${cuantas(z, 'libre')} de ${z.length} libres`}>
+            {m => (
+              <Mesa key={m.id} mesa={m} clase={m.estado} icono={ESTADOS[m.estado].icono} texto={ESTADOS[m.estado].texto}
+                nota={nota(m)} aria-pressed={m.id === elegida} onClick={() => setElegida(m.id === elegida ? null : m.id)} />
+            )}
+          </Plano>
+
+          <aside className={`detalle ${mesa ? 'abierto' : ''}`} aria-label="Mesa elegida">
+            {!mesa && (
+              <div className="detalle-vacio">
+                <Icono nombre="mesas" tam={40} />
+                <p>Toca una mesa para cambiar su estado o ver su pedido.</p>
+              </div>
+            )}
+            {mesa && (
+              <>
+                <header>
+                  <div>
+                    <h2>Mesa {mesa.numero}</h2>
+                    <p>{mesa.ubicacion ? `${mesa.ubicacion}, ` : ''}{mesa.capacidad} puestos</p>
+                  </div>
+                  <button type="button" className="solo-icono" aria-label="Cerrar" onClick={() => setElegida(null)}><Icono nombre="cerrar" /></button>
+                </header>
+
+                <fieldset className="segmentos">
+                  <legend>Estado de la mesa</legend>
+                  {DE_MESA.map(e => (
+                    <label key={e} className={e}>
+                      <input type="radio" name="estado" value={e} checked={mesa.estado === e} onChange={() => cambiar(mesa.id, e)} />
+                      <span><Icono nombre={ESTADOS[e].icono} />{ESTADOS[e].texto}</span>
+                    </label>
+                  ))}
+                </fieldset>
+
+                {pedidosDe(mesa.id).map(p => (
+                  <section key={p.id} className="cuenta">
+                    <header><h3>Pedido {p.id}</h3><Estado valor={p.estado} /></header>
+                    <ul>
+                      {(p.pedido_items || []).map(it => (
+                        <li key={it.id}><b>{it.cantidad}</b><span>{it.platos?.nombre}</span><span>{dinero(it.precio_unit * it.cantidad)}</span></li>
+                      ))}
+                    </ul>
+                    <p className="total"><span>Total con impuesto</span><strong>{dinero(p.total)}</strong></p>
+                  </section>
+                ))}
+
+                <div className="fila">
+                  <Link className="boton" to={`/mesero/comanda?mesa=${mesa.id}`}><Icono nombre="comanda" />Tomar pedido</Link>
+                  {pedidosDe(mesa.id).length > 0 && <Link className="boton secundario" to="/mesero/pedidos">Ver en pedidos</Link>}
+                </div>
+              </>
+            )}
+          </aside>
+        </div>
+      )}
     </div>
   );
 }
