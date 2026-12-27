@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 export default function BotonConfirmar({ pregunta, detalle, accion, onConfirmar, children, ...boton }) {
   const [abierto, setAbierto] = useState(false);
   const dialogo = useRef(null);
-  useEffect(() => { if (abierto) dialogo.current.showModal(); }, [abierto]);
+  const volver = useRef(null);
+  // El foco va a "Volver": showModal() lo pondría en el botón que borra
+  useEffect(() => { if (abierto) { dialogo.current.showModal(); volver.current.focus(); } }, [abierto]);
 
   return (
     <>
@@ -15,7 +17,7 @@ export default function BotonConfirmar({ pregunta, detalle, accion, onConfirmar,
           {detalle && <p>{detalle}</p>}
           <div className="fila">
             <button type="button" className="peligro" onClick={() => { dialogo.current.close(); onConfirmar(); }}>{accion}</button>
-            <button type="button" className="secundario" autoFocus onClick={() => dialogo.current.close()}>Volver</button>
+            <button type="button" className="secundario" ref={volver} onClick={() => dialogo.current.close()}>Volver</button>
           </div>
         </dialog>
       )}

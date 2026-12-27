@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import Aviso from '../components/Aviso.jsx';
 import Icono from '../components/Icono.jsx';
@@ -9,6 +9,7 @@ import { mensajeError } from '../utils/formato.js';
 export default function Login() {
   const { login } = useAuth();
   const nav = useNavigate();
+  const vencida = useSearchParams()[0].get('sesion') === 'vencida';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [err, setErr] = useState('');
@@ -21,7 +22,7 @@ export default function Login() {
       const u = await login(email, password);
       nav(u.rol === 'cliente' ? '/menu' : u.rol === 'mesero' ? '/mesero/mesas' : '/admin');
     } catch (e2) {
-      setErr(mensajeError(e2));
+      setErr(e2.response?.status === 401 ? 'El correo o la contraseña no coinciden.' : mensajeError(e2));
     } finally { setLoading(false); }
   }
 
@@ -31,7 +32,7 @@ export default function Login() {
         <Link to="/" className="volver"><Icono nombre="flecha" />Menú público</Link>
         <h1>Acceso del personal</h1>
         <p className="suave">Solo personal autorizado: administrador o mesero.</p>
-        <Aviso error={err} />
+        <Aviso error={err || (vencida && !loading && 'Tu sesión terminó. Ingresa de nuevo.')} />
         <label className="campo">Correo
           <input value={email} onChange={e => setEmail(e.target.value)} type="email" autoComplete="username" required />
         </label>

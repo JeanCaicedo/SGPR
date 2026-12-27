@@ -52,7 +52,8 @@ export const ESTADOS = {
 
 export const ROLES = { cliente: 'Cliente', mesero: 'Mesero', administrador: 'Administrador' };
 
-// La API manda { error } en español, a veces con un estado como en_cocina; sin respuesta es que no hubo conexión
-export const mensajeError = e =>
-  e.response?.data?.error?.replaceAll('_', ' ') || (e.response ? 'No se pudo completar la acción. Inténtalo de nuevo.'
-    : 'No hay conexión con el servidor. Revisa la red e inténtalo de nuevo.');
+// La API manda { error } en español, a veces con un estado como en_cocina; un 500 solo dice "Error interno"
+export function mensajeError({ response }) {
+  if (!response) return 'No hay conexión con el servidor. Revisa la red e inténtalo de nuevo.';
+  return (response.status < 500 && response.data?.error?.replaceAll('_', ' ')) || 'No se pudo completar la acción. Inténtalo de nuevo.';
+}

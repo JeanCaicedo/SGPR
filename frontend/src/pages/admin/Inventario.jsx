@@ -12,7 +12,7 @@ const VACIO = { nombre: '', unidad: 'unidad', stock: 0, stock_minimo: 0, proveed
 
 export default function Inventario() {
   const { datos, error, cargar } = useDatos(['/inventario', '/proveedores']);
-  const { err, ocupado, hacer } = useAccion(cargar);
+  const { err, ok, ocupado, hacer } = useAccion(cargar);
   const [nuevo, setNuevo] = useState(VACIO);
   const [items, proveedores] = datos || [[], []];
   const upd = campo => e => setNuevo({ ...nuevo, [campo]: e.target.value });
@@ -23,13 +23,15 @@ export default function Inventario() {
       ...nuevo,
       stock: Number(nuevo.stock), stock_minimo: Number(nuevo.stock_minimo),
       proveedor_id: nuevo.proveedor_id ? Number(nuevo.proveedor_id) : null,
-    }));
+    }), `Insumo agregado: ${nuevo.nombre}.`);
     if (bien) setNuevo(VACIO);
   }
 
-  function ajustar(it, campo) {
+  async function ajustar(it, campo) {
     if (campo.value === '' || !campo.validity.valid) { campo.value = it.stock; return; }
-    if (Number(campo.value) !== Number(it.stock)) hacer(() => api.put(`/inventario/${it.id}`, { stock: Number(campo.value) }));
+    if (Number(campo.value) === Number(it.stock)) return;
+    // Si no se guardó, el campo vuelve a las existencias reales
+    if (!await hacer(() => api.put(`/inventario/${it.id}`, { stock: Number(campo.value) }), `Existencias de ${it.nombre} actualizadas.`)) campo.value = it.stock;
   }
 
   return (
@@ -53,7 +55,7 @@ export default function Inventario() {
           </form>
         </details>
       </div>
-      <Aviso error={err || error} onReintentar={err ? undefined : cargar} />
+      <Aviso error={err || error} exito={ok} onReintentar={err ? undefined : cargar} />
 
       {!datos && !error && <Cargando filas={6} />}
       {datos && items.length === 0 && <p className="vacio">No hay insumos. Agrega el primero para controlar sus existencias.</p>}

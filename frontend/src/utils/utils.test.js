@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dia, dinero, haceCuanto, hora, hoy } from './formato.js';
+import { dia, dinero, haceCuanto, hora, hoy, mensajeError } from './formato.js';
 import { colorLiquido, dibujoDe } from './dibujo.js';
 
 test('dinero en pesos, sin decimales', () => {
@@ -32,7 +32,14 @@ test('el dibujo sale del nombre y, si no, de la categoría', () => {
   assert.equal(dibujoDe('Carimañolas de queso', 'Entradas'), 'carimanola');
   assert.equal(dibujoDe('Arroz de lisa', 'Platos principales'), 'arroz');
   assert.equal(dibujoDe('Café campesino', 'Bebidas'), 'cafe');
-  assert.equal(dibujoDe('Tres leches', 'Postres'), 'postre');
+  assert.equal(dibujoDe('Tres leches'), 'postre');
   assert.equal(dibujoDe('Especial de la casa', null), 'plato');
   assert.equal(colorLiquido('Limonada de coco'), '#fbf3df');
+});
+
+test('el mensaje de un error de la API', () => {
+  assert.equal(mensajeError({ response: { status: 409, data: { error: 'Un pedido servido no puede pasar a en_cocina' } } }), 'Un pedido servido no puede pasar a en cocina');
+  assert.match(mensajeError({ response: { status: 500, data: { error: 'Error interno' } } }), /^No se pudo/);
+  assert.match(mensajeError({ response: { status: 502, data: '<html>' } }), /^No se pudo/);
+  assert.match(mensajeError({}), /^No hay conexión/);
 });

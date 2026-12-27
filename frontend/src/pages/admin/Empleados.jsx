@@ -12,14 +12,14 @@ const VACIO = { nombre: '', email: '', telefono: '', password: '', rol: 'mesero'
 
 export default function Empleados() {
   const { datos, error, cargar } = useDatos(['/usuarios']);
-  const { err, ocupado, hacer } = useAccion(cargar);
+  const { err, ok, ocupado, hacer } = useAccion(cargar);
   const [nuevo, setNuevo] = useState(VACIO);
   const usuarios = datos?.[0] || [];
   const upd = campo => e => setNuevo({ ...nuevo, [campo]: e.target.value });
 
   async function crear(e) {
     e.preventDefault();
-    if (await hacer(() => api.post('/usuarios', nuevo))) setNuevo(VACIO);
+    if (await hacer(() => api.post('/usuarios', nuevo), `Usuario creado: ${nuevo.nombre}.`)) setNuevo(VACIO);
   }
 
   return (
@@ -42,7 +42,7 @@ export default function Empleados() {
           </form>
         </details>
       </div>
-      <Aviso error={err || error} onReintentar={err ? undefined : cargar} />
+      <Aviso error={err || error} exito={ok} onReintentar={err ? undefined : cargar} />
 
       {!datos && !error && <Cargando filas={5} />}
       {usuarios.length > 0 && (

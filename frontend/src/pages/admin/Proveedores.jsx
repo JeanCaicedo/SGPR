@@ -11,14 +11,14 @@ const VACIO = { nombre: '', contacto: '', telefono: '', email: '' };
 
 export default function Proveedores() {
   const { datos, error, cargar } = useDatos(['/proveedores']);
-  const { err, ocupado, hacer } = useAccion(cargar);
+  const { err, ok, ocupado, hacer } = useAccion(cargar);
   const [nuevo, setNuevo] = useState(VACIO);
   const items = datos?.[0] || [];
   const upd = campo => e => setNuevo({ ...nuevo, [campo]: e.target.value });
 
   async function crear(e) {
     e.preventDefault();
-    if (await hacer(() => api.post('/proveedores', nuevo))) setNuevo(VACIO);
+    if (await hacer(() => api.post('/proveedores', nuevo), `Proveedor agregado: ${nuevo.nombre}.`)) setNuevo(VACIO);
   }
 
   return (
@@ -36,7 +36,7 @@ export default function Proveedores() {
           </form>
         </details>
       </div>
-      <Aviso error={err || error} onReintentar={err ? undefined : cargar} />
+      <Aviso error={err || error} exito={ok} onReintentar={err ? undefined : cargar} />
 
       {!datos && !error && <Cargando />}
       {datos && items.length === 0 && <p className="vacio">No hay proveedores. Agrega el primero para asociarlo a tus insumos.</p>}
@@ -48,7 +48,7 @@ export default function Proveedores() {
               <tr key={p.id}>
                 <td><strong>{p.nombre}</strong></td>
                 <td>{p.contacto || '–'}</td>
-                <td>{p.telefono ? <a href={`tel:${p.telefono}`}>{p.telefono}</a> : '–'}</td>
+                <td className="tel">{p.telefono ? <a href={`tel:${p.telefono}`}>{p.telefono}</a> : '–'}</td>
                 <td>{p.email ? <a href={`mailto:${p.email}`}>{p.email}</a> : '–'}</td>
                 <td className="num">
                   <BotonConfirmar className="solo-icono" aria-label={`Eliminar ${p.nombre}`} disabled={ocupado}

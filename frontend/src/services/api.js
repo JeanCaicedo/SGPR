@@ -16,7 +16,7 @@ api.interceptors.response.use(
     if (err.response?.status === 401) {
       localStorage.removeItem('sgpr_token');
       localStorage.removeItem('sgpr_user');
-      if (!location.pathname.startsWith('/login')) location.href = '/login';
+      if (!location.pathname.startsWith('/login')) location.href = '/login?sesion=vencida';
     }
     return Promise.reject(err);
   }
