@@ -33,8 +33,9 @@ export const noRespondio = () => { ultimaRespuesta = 0; };
 // Se resuelve cuando la API está despierta. Las llamadas simultáneas comparten la misma espera.
 export function esperarApi(baseURL) {
   if (Date.now() - ultimaRespuesta < VIGENCIA_MS) return null;
-  enCurso ??= esperar(() => axios.get(baseURL.replace(/\/api\/?$/, '/health'), { timeout: 90000 }), avisar)
-    // Un error nuevo: el de axios lleva la petición a /health, y api.js la repetiría
+  // A la raíz y no a /health: Brave bloquea cualquier onrender.com/health
+  enCurso ??= esperar(() => axios.get(baseURL.replace(/\/api\/?$/, '/'), { timeout: 90000 }), avisar)
+    // Un error nuevo: el de axios lleva la petición a la raíz, y api.js la repetiría
     .then(respondio, () => { throw new Error('La API no responde'); })
     .finally(() => { enCurso = null; });
   return enCurso;
