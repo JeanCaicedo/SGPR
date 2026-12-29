@@ -1,3 +1,7 @@
+# Demo publica: con DEMO y VITE_DEMO no hay Supabase, la API usa una base en
+# memoria con datos inventados. Para usar la base real, pon las dos en "false"
+# (Render conserva las variables que se borran de este archivo) y agrega
+# SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY en sgpr-backend desde el panel.
 services:
   # Backend - Node/Express
   - type: web
@@ -6,16 +10,23 @@ services:
     region: oregon
     rootDir: backend
     plan: free
-    buildCommand: npm install
-    startCommand: npm start
+    # demo:base deja lista la base vacia: crearla al arrancar es mas del doble de lento
+    buildCommand: npm install && npm run demo:base
+    startCommand: node src/server.js
     healthCheckPath: /health
+    autoDeployTrigger: commit
+    # La copia de la demo sale de database/schema.sql, que esta fuera de rootDir
+    buildFilter:
+      paths:
+        - backend/**
+        - database/**
     envVars:
+      - key: DEMO
+        value: "true"
+      - key: NODE_VERSION
+        value: "24.24.0"
       - key: NODE_ENV
         value: production
-      - key: SUPABASE_URL
-        sync: false
-      - key: SUPABASE_SERVICE_ROLE_KEY
-        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: JWT_EXPIRES_IN
@@ -29,6 +40,7 @@ services:
       # mira la columna ip de la tabla auditoria: debe ser tu IP publica. Si sale
       # la de un proxy, todos comparten el limite: sube el numero de a uno. No lo
       # subas de mas, o cualquiera podra inventarse la IP con X-Forwarded-For.
+      # En la demo no hace falta: src/demo/index.js saca la IP de las cabeceras.
       - key: TRUST_PROXY
         value: "1"
 
@@ -39,7 +51,10 @@ services:
     rootDir: frontend
     buildCommand: npm install && npm run build
     staticPublishPath: ./dist
+    autoDeployTrigger: commit
     envVars:
+      - key: VITE_DEMO
+        value: "true"
       - key: VITE_API_URL
         value: https://sgpr-backend.onrender.com/api
     routes:

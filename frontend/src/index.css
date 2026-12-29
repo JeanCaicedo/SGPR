@@ -130,6 +130,9 @@ select {
 .aviso > span { flex: 1 1 200px; }
 .aviso.error { background: var(--rojo-100); color: #7d150e; }
 .aviso.exito { background: var(--hoja-100); color: #1c4a2b; }
+.aviso.demo { background: var(--mango-100); color: var(--mango-800); font-size: .9375rem; }
+.aviso.demo [role='status']:not(:empty) { display: block; margin-top: 6px; font-weight: 700; }
+.publica > .aviso { margin: 0; border-radius: 0; }
 
 .vacio { color: var(--suave); max-width: 60ch; }
 div.vacio { display: grid; gap: 16px; justify-items: start; }
@@ -498,6 +501,8 @@ th.num { text-align: right; }
 .ingreso h1 { margin-top: 12px; }
 .ingreso h1 + .suave { margin-top: -8px; }
 .ingreso .aviso { margin: 0; }
+.entradas { display: flex; flex-wrap: wrap; gap: 8px; }
+.entradas button { flex: 1 1 auto; padding-inline: 12px; }
 .volver { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; width: fit-content; font-weight: 600; }
 
 /* ---------- Tableta ---------- */

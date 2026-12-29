@@ -1,6 +1,9 @@
-import { Link, Outlet, Routes, Route } from 'react-router-dom';
+import { Link, Navigate, Outlet, Routes, Route } from 'react-router-dom';
+import AvisoDemo from './components/AvisoDemo.jsx';
 import Navbar from './components/Navbar.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
+
+import { DEMO } from './services/demo.js';
 
 import PublicHome from './pages/PublicHome.jsx';
 import Login from './pages/Login.jsx';
@@ -22,7 +25,7 @@ import Empleados from './pages/admin/Empleados.jsx';
 import Reportes from './pages/admin/Reportes.jsx';
 
 function Page({ children }) {
-  return <main className="contenido">{children}</main>;
+  return <main className="contenido"><AvisoDemo />{children}</main>;
 }
 
 // Las pantallas con sesión comparten la barra; el menú público y el ingreso no la llevan
@@ -35,7 +38,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<PublicHome />} />
       <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
+      <Route path="/register" element={DEMO ? <Navigate to="/login" replace /> : <Register />} />
 
       <Route element={<Panel />}>
         {/* Cliente */}

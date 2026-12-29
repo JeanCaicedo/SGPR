@@ -6,6 +6,7 @@ const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
 
 const routes = require('./routes');
+const demo = process.env.DEMO === 'true' && require('./demo');
 
 const app = express();
 
@@ -15,6 +16,7 @@ app.set('trust proxy', Number(process.env.TRUST_PROXY || 1));
 
 app.use(helmet());
 app.use(cors({ origin: process.env.CORS_ORIGIN?.split(',') || '*', credentials: true }));
+if (demo) app.use('/api', demo.limites);
 app.use(express.json({ limit: '1mb' }));
 app.use(morgan('dev'));
 
@@ -44,7 +46,9 @@ app.use((err, _req, res, _next) => {
 
 if (require.main === module) {
   const PORT = process.env.PORT || 4000;
-  app.listen(PORT, () => console.log(`[SGPR] API escuchando en :${PORT}`));
+  const escuchar = () => app.listen(PORT, () => console.log(`[SGPR] API escuchando en :${PORT}`));
+  if (demo) demo.iniciar().then(escuchar);
+  else escuchar();
 }
 
 module.exports = app;

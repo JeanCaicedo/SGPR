@@ -2,10 +2,12 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import useDatos from '../hooks/useDatos.js';
 import Aviso from '../components/Aviso.jsx';
+import AvisoDemo from '../components/AvisoDemo.jsx';
 import Cargando from '../components/Cargando.jsx';
 import { FotoPlato } from '../components/Ilustracion.jsx';
 import Logo from '../components/Logo.jsx';
 import MesaServida from '../components/MesaServida.jsx';
+import { DEMO } from '../services/demo.js';
 import { dinero } from '../utils/formato.js';
 
 const PANEL = { cliente: '/menu', mesero: '/mesero/mesas', administrador: '/admin' };
@@ -21,12 +23,13 @@ export default function PublicHome() {
 
   return (
     <div className="publica">
+      <AvisoDemo />
       <header className="portada">
         <div className="portada-barra">
           <p className="marca"><Logo tam={36} /><span>SGPR</span></p>
           {user
             ? <Link to={PANEL[user.rol]} className="boton claro">Ir a mi panel</Link>
-            : <Link to="/login" className="boton claro">Acceso del personal</Link>}
+            : <Link to="/login" className="boton claro">{DEMO ? 'Entrar a la demo' : 'Acceso del personal'}</Link>}
         </div>
         <div className="portada-texto">
           <h1>Nuestro menú</h1>

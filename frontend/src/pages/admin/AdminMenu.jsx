@@ -7,6 +7,7 @@ import BotonConfirmar from '../../components/BotonConfirmar.jsx';
 import Cargando from '../../components/Cargando.jsx';
 import Icono from '../../components/Icono.jsx';
 import { FotoPlato } from '../../components/Ilustracion.jsx';
+import { DEMO } from '../../services/demo.js';
 import { dinero } from '../../utils/formato.js';
 
 const VACIO = { nombre: '', precio: '', categoria_id: '', descripcion: '', imagen_url: '' };
@@ -52,10 +53,10 @@ export default function AdminMenu() {
               </select>
             </label>
             <label className="campo doble">Descripción (opcional)<input value={nuevo.descripcion} onChange={upd('descripcion')} /></label>
-            <label className="campo doble">Enlace a la foto (opcional)
+            {!DEMO && <label className="campo doble">Enlace a la foto (opcional)
               <input type="url" placeholder="https://" value={nuevo.imagen_url} onChange={upd('imagen_url')} />
-            </label>
-            <p className="ayuda">Sin foto, el plato se muestra con un dibujo según su nombre y categoría.</p>
+            </label>}
+            <p className="ayuda">{DEMO && 'En la demo no se pueden enlazar fotos. '}Sin foto, el plato se muestra con un dibujo según su nombre y categoría.</p>
             <button type="submit" disabled={ocupado}>Crear plato</button>
           </form>
         </details>

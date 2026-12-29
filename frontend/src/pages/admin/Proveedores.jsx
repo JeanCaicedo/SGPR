@@ -6,6 +6,7 @@ import Aviso from '../../components/Aviso.jsx';
 import BotonConfirmar from '../../components/BotonConfirmar.jsx';
 import Cargando from '../../components/Cargando.jsx';
 import Icono from '../../components/Icono.jsx';
+import { DEMO } from '../../services/demo.js';
 
 const VACIO = { nombre: '', contacto: '', telefono: '', email: '' };
 
@@ -48,8 +49,8 @@ export default function Proveedores() {
               <tr key={p.id}>
                 <td><strong>{p.nombre}</strong></td>
                 <td>{p.contacto || '–'}</td>
-                <td className="tel">{p.telefono ? <a href={`tel:${p.telefono}`}>{p.telefono}</a> : '–'}</td>
-                <td>{p.email ? <a href={`mailto:${p.email}`}>{p.email}</a> : '–'}</td>
+                <td className="tel">{p.telefono && !DEMO ? <a href={`tel:${p.telefono}`}>{p.telefono}</a> : p.telefono || '–'}</td>
+                <td>{p.email && !DEMO ? <a href={`mailto:${p.email}`}>{p.email}</a> : p.email || '–'}</td>
                 <td className="num">
                   <BotonConfirmar className="solo-icono" aria-label={`Eliminar ${p.nombre}`} disabled={ocupado}
                     pregunta={`¿Eliminar ${p.nombre}?`} detalle="Sus insumos quedan sin proveedor."

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api from '../services/api';
+import { DEMO } from '../services/demo.js';
 import { mensajeError } from '../utils/formato.js';
 
 // Lee una o varias rutas de la API. `datos` es null hasta la primera respuesta;
@@ -24,7 +25,8 @@ export default function useDatos(rutas, cadaMs) {
 
   useEffect(() => {
     cargar();
-    const reloj = cadaMs && setInterval(cargar, cadaMs);
+    // En la demo, una pestaña olvidada no debe mantener encendido el servidor gratuito
+    const reloj = cadaMs && setInterval(() => { if (!DEMO || !document.hidden) cargar(); }, cadaMs);
     return () => { clearInterval(reloj); vista.current = ultima.current; };
   }, [cargar, cadaMs]);
 

@@ -12,12 +12,30 @@ Proyecto académico en equipo, en desarrollo. Yo, Jean Caicedo, hice casi todo.
 
 Las capturas usan datos de ejemplo: los platos, las personas y las ventas son inventados.
 
+## Demo
+
+**[sgpr-frontend.onrender.com](https://sgpr-frontend.onrender.com)**: pulsa «Entrar a la demo» y elige administrador, mesero o cliente. No hace falta registrarse. La primera carga puede tardar cerca de un minuto, porque el servidor gratuito se duerme cuando nadie lo usa.
+
+La demo usa el mismo código, con estas diferencias:
+
+- La base no es Supabase, sino PostgreSQL en memoria ([PGlite](https://pglite.dev)) con el mismo `schema.sql`. Los datos son inventados y vuelven al principio cada 2 horas y cada vez que el servidor se duerme.
+- No hay registro de clientes ni fotos por enlace. Las tres cuentas de entrada no se pueden cambiar. Los platos, insumos y proveedores de ejemplo no se pueden eliminar, y de ellos solo se cambia lo que permite la interfaz: si el plato está en la carta y las existencias.
+- Las existencias agotadas se reponen cada 15 minutos, para que siempre se pueda pedir.
+- Cada visitante puede hacer hasta 120 cambios cada 15 minutos.
+
+Para verla en tu equipo, sin Supabase, usa dos terminales desde la raíz del repositorio:
+
+```bash
+cd backend && npm install && DEMO=true JWT_SECRET=local npm start    # http://localhost:4000
+cd frontend && npm install && VITE_DEMO=true npm run dev             # http://localhost:5173
+```
+
 ## Stack
 
 | Capa | Tecnología |
 |---|---|
 | Backend | Node.js 18+, Express, Zod, JWT, bcrypt, Helmet, rate-limit |
-| Base de datos | PostgreSQL (Supabase) |
+| Base de datos | PostgreSQL (Supabase; en la demo, PGlite) |
 | Frontend | React 18, Vite 5, React Router 6, Axios |
 
 ## Estructura
@@ -121,12 +139,14 @@ TRUST_PROXY=1                            # proxies que hay delante de la API
 ADMIN_PASSWORD=                          # obligatoria solo para `npm run seed`
 IVA_PORCENTAJE=0.08
 PROPINA_SUGERIDA=0.10
+DEMO=false                               # true: base en memoria con datos inventados, sin Supabase
 ```
 
 Frontend (`frontend/.env`):
 
 ```env
 VITE_API_URL=http://localhost:4000/api
+VITE_DEMO=false                          # true: botones de entrada y avisos de la demo
 ```
 
 ## Tests
@@ -136,7 +156,7 @@ npm test --prefix backend
 npm test --prefix frontend
 ```
 
-Los del backend usan el runner de Node y una base PostgreSQL en memoria (PGlite) con el `schema.sql` real, así que no necesitan Supabase. Cubren las funciones SQL, la migración, los permisos por rol, el inventario y las reservas. Los del frontend solo cubren el formato de dinero y fechas, los mensajes de error y la elección del dibujo de cada plato; las pantallas no tienen tests.
+Los del backend usan el runner de Node y una base PostgreSQL en memoria (PGlite) con el `schema.sql` real, así que no necesitan Supabase. Cubren las funciones SQL, la migración, los permisos por rol, el inventario, las reservas y los límites de la demo. Los del frontend solo cubren el formato de dinero y fechas, los mensajes de error, la elección del dibujo de cada plato y la espera a que la API despierte; las pantallas no tienen tests.
 
 ## Pendientes / ideas futuras
 

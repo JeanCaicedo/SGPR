@@ -1,3 +1,9 @@
+// Con DEMO=true no hay Supabase: responde una base en memoria con datos inventados
+if (process.env.DEMO === 'true') {
+  module.exports = require('../demo').cliente;
+  return;
+}
+
 const { createClient } = require('@supabase/supabase-js');
 
 const url = process.env.SUPABASE_URL;
